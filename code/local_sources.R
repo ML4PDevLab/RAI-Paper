@@ -22,6 +22,22 @@ rsources = c("africanews.com.csv", "asia.nikkei.com.csv","asiatimes.com.csv","ba
 #' @export
 local_source_select <- function(country){
   dat <- list(
+    # These four country rosters are supported by release-matching national
+    # and outlet files. See the R&R Mexico and source-roster evidence.
+    "Mexico" = list(
+      lsources = c("caribepeninsular.mx.csv", "elsureste.com.mx.csv", "excelsior.com.mx.csv",
+                   "heraldodemexico.com.mx.csv", "milenio.com.csv", "nortedigital.mx.csv",
+                   "proceso.com.mx.csv")
+    ),
+    "Costa Rica" = list(
+      lsources = c("diarioextra.com.csv", "larepublica.net.csv", "news.co.cr.csv", "ticotimes.net.csv")
+    ),
+    "Panama" = list(
+      lsources = c("critica.com.pa.csv", "elsiglo.com.pa.csv", "newsroompanama.com.csv", "panamaamerica.com.pa.csv")
+    ),
+    "Solomon Islands" = list(
+      lsources = c("sibconline.com.sb.csv", "solomonstarnews.com.csv", "solomontimes.com.csv")
+    ),
     "Kenya" = list(
       lsources = c("kbc.co.ke.csv", "citizen.digital.csv", "nation.africa.csv", "theeastafrican.co.ke.csv") #"businessdailyafrica.com.csv", "nation.co.ke.csv","citizentv.co.ke.csv"
     ),

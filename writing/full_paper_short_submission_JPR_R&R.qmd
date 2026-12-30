@@ -1,7 +1,7 @@
 ---
 title: "Foreign Influence by Authoritarian Governments: Introducing New Data and Evidence"
 # subtitle: Explore the data using our [Shiny apps](https://web.sas.upenn.edu/mlp-devlab/rai/) 
-abstract: Policymakers are increasingly concerned about the revival of superpower conflict, which is particularly evident in Russia’s and China’s intensifying efforts to influence less powerful nations. To date, the absence of quantitative data has limited systematic investigation of this resurgence of authoritarian influence activity. We introduce a new country-month dataset tracking reports of Russian and Chinese influence across 66 low- and middle-income countries from 2012 through August 2025. We construct the data using large language models applied to an original corpus of over 120 million articles from high-quality domestic news sources. We use these data to describe temporal and cross-national trends in influence activity. As a test case, we examine Russian activity prior to the invasion of Ukraine, documenting a dramatic and previously undetected surge in diplomacy and hard power reporting across countries. These findings demonstrate the dataset’s value for both theory testing and foreign policy analysis.
+abstract: Policymakers are increasingly concerned about the revival of superpower conflict, which is particularly evident in Russia’s and China’s intensifying efforts to influence less powerful nations. To date, the absence of quantitative data has limited systematic investigation of this resurgence of authoritarian influence activity. We introduce a new country-month dataset tracking reports of Russian and Chinese influence across 66 countries from 2012 through August 2025. We construct the data using supervised text classification, actor keywords and geographic parsing applied to an original corpus of over 120 million articles from domestic, regional and international news sources. We use these data to describe temporal and cross-national trends in influence activity. As a test case, we examine Russian activity prior to the invasion of Ukraine, documenting a dramatic and previously undetected surge in diplomacy and hard power reporting across countries. These findings demonstrate the dataset’s value for both theory testing and foreign policy analysis.
 # ORIGINAL ABSTRACT: Policymakers are increasingly concerned about the revival of superpower conflict. Increased competition among great powers has been especially evident in the exercise of foreign influence, where Russia and China have increased their efforts to influence less powerful nations. To date, the absence of quantitative data has limited systematic investigation of this resurgence of authoritarian influence activity. We introduce a new, country-month dataset tracking reports of influence by Russia and China in 66 aid-receiving low- and middle-income countries from 2012 through August 2025. We construct the data by applying large language models (LLMs) to an original corpus of more than 120 million news articles sourced from high-quality, domestic news sources and use it to describe trends in influence activity over time and across countries. Finally, as a test case, use the data to examine Russian influence activity in the months before the invasion of Ukraine. We document a dramatic, previously undetected, pre-invasion surge in diplomacy and hard power reporting across many countries. In doing so, we show that this data is useful for both theory testing and foreign policy decision-making.
 # thanks: This study was funded by the United States Agency for International Development (USAID) Bureau for Democracy, Human Rights, and Governance. We would like to thank many partners in the NGO and policy world who have helped in the development of this work, including Laura McKechnie, Dan Spealman, Asta Zinbo, Daniel Sabet, Erin McCarthy, and David Jacobstein. We also thank several researchers who were instrumental in the origins of this project, including Scott de Marchi, Spencer Dorsey, and Clara Suong, and a number of others who made critical contributions along the way, including Rethis Togbedji Gansey, Jitender Swami, Mahda Soltani, Andreas Beger, Tim McDade, Akanksha Bhattacharyya, and Joan Timoneda.
 date: today 
@@ -123,6 +123,9 @@ library(ggplot2)
 library(changepoint)
 library(cowplot)
 source(here::here("code", "local_sources.R"))
+source(here::here("code", "plot_dominant_themes.R"))
+source(here::here("code", "change_point_models.R"))
+dir.create(here::here("writing", "output"), recursive = TRUE, showWarnings = FALSE)
 
 # rai <- rai.atari::rai 
 sample_countries <- readr::read_csv(here::here("data", "sample_countries.csv"))
@@ -176,12 +179,6 @@ normalize_map_country <- function(x) {
 
 num_countries = length(unique(rai$country))
 
-sum_lengths <- 0
-for (i in unique(rai$country)) {
-  lsources_len = local_source_select(i)$lsources
-  sum_lengths <- sum_lengths + length(lsources_len)
-}
-
 ```
 
 
@@ -209,15 +206,14 @@ This creates a measurement gap in the contexts that matter most.
 
 In this paper, we introduce the *Resurgent Authoritarian Influence
 (RAI)* dataset. *RAI* tracks monthly reporting across 21 influence
-categories in `r num_countries` foreign aid-receiving low- and middle-income
+categories in `r num_countries` foreign aid-receiving
 countries from 2012 through August 2025. We focus on foreign aid-receiving
 countries because these are settings where influence efforts are often
 prominent. To build the data, we apply a fine-tuned
 transformer-based language model to a corpus of more than 120 million
 news articles published by over 350 high-quality media outlets, most of
 them domestic, in 40 languages. The result is a high-frequency measure
-of *reported* influence activity by tool and country. *RAI* is a
-media-based measure of reporting intensity, not a record of unique events, but validation shows that it strongly correlates with real Russian and Chinese foreign activities.
+of *reported* influence activity by tool and country. Several reports can describe a single event. We compare changes in coverage with documented episodes and examine how errors in category, actor and country assignment affect interpretation.
 
 We proceed in four parts. First, we briefly review extant work on Russian and Chinese foreign influence and outline the strengths and limitations of existing data on the topic. Second, we introduce *RAI* and its
 underlying *High-Quality Media from Aid Receiving Countries (HQMARC)*
@@ -366,20 +362,9 @@ forces.
 
 library(ISOcodes)
 
-# Initialize an empty dataframe to store the results
-result_df <- data.frame(country = character(), lsources_len = integer(), stringsAsFactors = FALSE)
-
-sum_lengths <- 0
-for (i in unique(rai$country)) {
-  lsources_len = local_source_select(i)$lsources
-  len = length(lsources_len)
-  
-  # Append the country and the length to the dataframe
-  result_df <- rbind(result_df, data.frame(country = i, lsources_len = len))
-  
-  # Update sum_lengths
-  sum_lengths <- sum_lengths + len
-}
+domestic_domains <- lapply(unique(rai$country), function(country) local_source_select(country)$lsources)
+n_domestic_domains <- length(unique(unlist(domestic_domains)))
+median_domestic_domains <- median(lengths(domestic_domains))
 
 ```
 
@@ -429,23 +414,15 @@ labels to article text, which we aggregate into monthly reporting
 indices. Primary analyses focus on six thematic indices, which are more
 stable than fine-grained categories. We report classifier performance
 and training details in the Supplementary Materials. *RAI* measures
-*reported* influence activity, not verified actions; covert behaviors
-such as intelligence and cyber operations are likely underreported and
-should be treated as lower bounds. We mitigate editorial bias by
+the frequency of coverage linked to an influence category and actor. Covert activities such as intelligence operations may attract little coverage, while incidental actor mentions can enter the index. We mitigate editorial bias by
 normalizing by total article volume, presenting both absolute levels and
 relative shares, and grounding analysis in within-country changes over
-time. The dataset covers `r num_countries` aid-receiving countries from
-2012 through August 2025—a deliberate scope condition that enables
-consistent, high-frequency measurement where domestic coverage is
-richest, but does not capture influence efforts in advanced democracies.
+time. The dataset covers `r num_countries` countries from January 2012 through August 2025. It supports comparisons within the observed sample. Its geographic coverage should be considered when generalizing to other countries.
 
 To collect reporting on RAI, we built the
 *HQMARC* corpus, covering `r num_countries` countries from 2012 through
 August 2025. *HQMARC* includes more than 120 million articles from 16
-international outlets, 12 regional outlets, and `r sum_lengths` domestic
-newspapers. Domestic sources account for 95% of articles, with a median
-of `r median(result_df$lsources_len)` domestic sources per country (see
-Supplementary Materials *Distribution of Domestic Sources*). This extensive domestic coverage is key because large international outlets barely cover many countries and only the most egregious influence efforts when they do. 
+international outlets and 12 regional outlets. The source roster identifies `r n_domestic_domains` distinct domestic domains, with a median of `r median_domestic_domains` per country. Seven Mexican outlets supplied category-positive reporting in 157 of 164 months. The supplement documents these contributions and the limits of the available outlet-level totals. Domestic outlets can cover developments that receive little attention in international news.
 
 We identify domestic sources using university library guides, Reporters
 Sans Frontieres profiles, and partner recommendations. We include
@@ -461,7 +438,7 @@ and stability than large aggregators such as GDELT, Common Crawl, or the
 Internet Archive. *HQMARC's* human-supervised scraping produces a corpus
 with a more stable, well-understood composition than widely used
 alternatives
-[@ml4p2024tracking].\footnote{Depending on website architecture, we obtain news articles by scraping sitemaps, newspaper archives, or by simulating infinite scrolling using Selenium. We de-duplicate articles based on URL and title similarity. We update these scrapers on a quarterly basis to maintain accuracy and comprehensiveness.} We overwhelmingly rely on open-access content.
+[@ml4p2024tracking].\footnote{Depending on website architecture, we obtain news articles by scraping sitemaps, newspaper archives, or by simulating infinite scrolling using Selenium. The collection pipeline checks URLs and compares titles within an outlet. Exact-title matching can retain whitespace variants. Each surviving publication contributes separately, including follow-up reports and wire stories republished by other outlets. We do not cluster stories by event or match syndicated translations across languages. We update these scrapers on a quarterly basis to maintain accuracy and comprehensiveness.} We overwhelmingly rely on open-access content.
 <!--  -->
 
 To accommodate a large volume of articles in diverse languages, we
@@ -471,54 +448,106 @@ disasters [@brimicombe2022], we include non-English newspapers in our
 corpus.\footnote{We use neural machine translations (NMT) through Hugging Face or OpenNMT to translate into English. We test the efficacy of all translation models by extracting sample text and running the text through all available translation models on the Hugging Face open database. We then assess whether the translations are sufficient to identify the main influence category being reported on. If they are not, we compare the performances with those of our other APIs and choose the one that yields the optimal sentence-to-sentence translations with sufficient human readability.} See Supplementary Materials *Languages in HQMARC* for a list of
 languages by country.
 
-To classify influence categories, we fine-tuned a ModernBERT-large
-classifier on 10,329 labeled articles (22 classes including `-999` for articles that do not clearly fit any category). We evaluate with 5-fold cross-validation and a held-out test set
-($n=1{,}550$). Cross-validation accuracy averages 0.926 with macro F1 of
-0.885; held-out test accuracy is 0.923 with macro F1 of 0.883.
-Performance is strongest for high-signal categories (e.g., cyber attack,
-joint military exercise) and lower for linguistically diffuse categories
-such as diplomatic statements. For this reason, our analysis below emphasizes
-theme-level indices; category-level patterns are reported in the
-Supplementary Materials.
-<!-- For Helsinki-NLP model, it’s roughly 600 characters for maintext and title. However, it depends on the huggingface models and the original language. Also, if it’s deep_translator that we use for specific languages, it’s 600 for maintext only. -->
-<!-- we feed title translated and first two sentences of maintext translated. -->
+We fine-tuned ModernBERT-large to assign one of 21 substantive categories
+or a residual label. A single forward pass scores every category. A fixed
+checkpoint, tokenizer and label map can be reused as reporting arrives
+without paying a per-article API fee. Studies of political and social text
+find that supervised encoders can be competitive with zero- or few-shot
+generative models, with performance depending on the task
+[@warner2025modernbert; @wang2024selecting; @chae2025classification].
+We did not benchmark a prompted model on these RAI labels.
 
+Of 10,329 labeled records, 8,779 entered the final weight fit and 1,550
+were used for hyperparameter selection and final evaluation. The model
+assigned the reference category to 1,431 of those 1,550 articles (92.3%,
+macro F1 0.883). Five-fold cross-validation with the selected settings
+averaged 92.6% accuracy and 0.885 macro F1. These are internal results
+on the labeled sample. Accuracy was 93.5% for 521 originally English articles and 91.7% for 928 translated articles. Source-language status was unresolved for 101. The supplement reports class balance, macro F1 and language-family comparisons.
 
-To identify foreign influence reporting involving Russia or China, we
-built a keyword library to detect mentions of Russian and Chinese
-agencies, companies, or officials. See Supplementary Material *Using
-Keywords to Detect Influence* for the keyword list, development process,
-and validation tests. To ensure that reporting is assigned to the
-correct target country, we geoparse the first 600 characters of text and
-identify all locations mentioned. If no country is found, we assign the
-article to the country in which the publishing outlet is
-based.\footnote{For international and regional outlets, articles are only assigned to a country if they explicitly mention a location within that country. We use the CLIFF-CLAVIN geoparser with the GeoNames ontological gazetteer. GeoNames is one of the most comprehensive and well-maintained sources of geographic data available, containing over 12 million unique location names across 250 countries [@dignazio2014cliff]. CLIFF API has detailed information on its locations, and we retrieve and convert the country codes of each location to assign the article to a specific location(s). We implement several corrections to the underlying CLIFF system.}
-<!-- we use 1200 for english language articles and all translated text for originally non-English articles. -->
-<!-- For technical details on CLIFF, see: \href{https://github.com/mediacloud/cliff-annotator}{CLIFF Annotator}. \href{https://www.geonames.org/}{GeoNames} is a free, online database containing the names and location of populated places and geographic features all over the world. -->
+We flag China and Russia separately. An article with a substantive category
+and both flags contributes once to each actor series and once to their union.
+Of 451,436 article–country assignments in the combined series, 7,101 (1.57%)
+enter both. A flag identifies a reference to an actor or related entity.
+It leaves the actor’s role unresolved. For example, a Paraguayan report on
+restrictions imposed on Russia by Western governments entered the Russian
+sanctions series because it covered sanctions, mentioned Russia and described
+consequences for Paraguay.\footnote{\href{https://www.lanacion.com.py/negocios_edicion_impresa/2022/02/28/paraguay-suspendera-exportaciones-de-carne-a-rusia-tras-las-sanciones/}{\emph{La Nación}, 28 February 2022}.}
+
+Country assignment uses places detected in the article. For a domestic
+outlet, a home-country place qualifies the story even when foreign places
+also appear. An empty location map qualifies it by the outlet’s country.
+A foreign-only map excludes it from the home count. An international or
+regional outlet needs an explicit location in each study country to
+which its story contributes. Several places in the same country yield
+one assignment. The documented CLIFF/CLAVIN implementation processes the
+headline and the first 1,200 body characters for English originals, and
+the headline and available English translation for other articles
+[@dignazio2014cliff]. The supplement describes the input windows,
+geographic corrections and uncertainty about historical parser versions.
+
+We measured how often the outlet rule was used in a later reconstruction
+of keyword-matched domestic coverage over the paper’s dates
+(@tbl-home-allocation). The supplement compares the monthly counts under
+both rules and reports human judgments on a separate sample. The
+release combines domestic, regional and international assignments and
+retains only their aggregate counts.
+
+| Basis for home assignment | Category-positive assignments | Share |
+|:--------------------------|------------------------------:|------:|
+| Detected home-country place | 332,502 | 93.31% |
+| Empty map, outlet home used | 23,851 | 6.69% |
+| **Total** | **356,353** | **100.00%** |
+
+: Geographic assignment in the November 2026 domestic-source reconstruction, for articles published January 2012–August 2025. The denominator includes category-positive home assignments before the Georgia text check. Foreign-only maps, regional outlets and international outlets are outside this comparison. {#tbl-home-allocation}
 
 We aggregate these data to the country-month level, normalizing
 the count of articles reporting on each influence category by the total
-number of articles published in that country-month. Because only a small
+number of geographically eligible news articles assigned to that country-month. Because only a small
 portion of news coverage focuses on foreign influence, we report *RAI*
-activity as articles per 10,000 published in each country-month. The
-resulting measures are *shares of reporting*, not verified counts of
-discrete actions or incidents, and they capture how frequently each
+activity as articles per 10,000 eligible news articles in each country-month. The
+resulting measures are *shares of reporting*. They capture how frequently each
 influence category is reported relative to overall news volume. We
 construct theme indices by summing category-specific reporting
 intensities within each theme (Table 1), and we also
 construct a total index that sums across all categories for Russia,
-China, and both influencing countries combined. Finally, we supplement those measures with an indicator variable identifying months when major RAI "surges" occurred. To do so, we developed an ensemble algorithm to detect large increases in the share of reporting dedicated to event categories. We refer to these increases as *surges*. Full details on model design, parameter tuning, and validation are provided in Supplemental Material. 
+China, and both influencing countries combined. We also identify surges in category-level reporting with an ensemble detector. The supplement reports the effect of winsorization and a merge error that suppressed the archived Mexican event flags. The country-month reporting rates and the theme-level change-point models below are calculated directly from counts and rates, respectively.
 
 
-![RAI data production pipeline.](mermaid.png){#fig-mermaid
-fig-align="center" width="650"}
+```{r}
+#| echo: false
+#| label: fig-mermaid
+#| fig-width: 7
+#| fig-height: 2
+#| fig-cap: "From individual news reports to monthly reporting rates. The classifier assigns a topic. Keyword and geographic checks determine which actor and country series receive the article."
 
-The supplementary pipeline schematic provides a graphic representation
-of the *RAI* data production pipeline. We update each country about every 90 days. Quality assurance measures are in place at multiple steps in this process. Before processing, we check every source to ensure that the volume of articles and their distribution across days conform to past
+grid::grid.newpage()
+pipeline_step <- function(x, y, label, width, height = 0.22) {
+  grid::grid.roundrect(x, y, width, height, r = grid::unit(3, "pt"),
+                       gp = grid::gpar(fill = "#F2F5F8", col = "#5E7184", lwd = 0.8))
+  grid::grid.text(label, x, y, gp = grid::gpar(fontsize = 9))
+}
+pipeline_arrow <- function(x1, y1, x2, y2) {
+  grid::grid.lines(c(x1, x2), c(y1, y2), gp = grid::gpar(col = "#415973"),
+                   arrow = grid::arrow(length = grid::unit(4, "pt"), type = "closed"))
+}
+pipeline_step(0.10, 0.5, "Collect news\nand translate", 0.195, 0.32)
+pipeline_step(0.42, 0.82, "ModernBERT category", 0.26)
+pipeline_step(0.42, 0.50, "Actor keywords", 0.26)
+pipeline_step(0.42, 0.18, "Geographic assignment", 0.26)
+pipeline_step(0.71, 0.5, "Count by country\nand month", 0.18, 0.32)
+pipeline_step(0.925, 0.5, "Rate per\n10,000 articles", 0.145, 0.32)
+for (y in c(0.82, 0.50, 0.18)) {
+  pipeline_arrow(0.198, 0.5, 0.29, y)
+  pipeline_arrow(0.55, y, 0.62, 0.5)
+}
+pipeline_arrow(0.80, 0.5, 0.85, 0.5)
+```
+
+@fig-mermaid summarizes the *RAI* data production pipeline. We update each country about every 90 days. Quality assurance measures are in place at multiple steps in this process. Before processing, we check every source to ensure that the volume of articles and their distribution across days conform to past
 updates. After processing, we calculate correlations between old and new
 data and check a standard set of comparison visualizations.
 
-Above we report that out-of-sample model accuracy is 0.923 at the level of individual articles. To further validate the RAI data we conduct two exercises. First, we audit significant change-point months when well-documented episodes (e.g., coups, diplomatic recognition switches) should be reflected in increases in RAI activity. Second, we audit 86 randomly selected RAI surges encompassing 872 individual articles to assess whether they accurately reflect real-world events.\footnote{Given differences in temporal scale and substantive focus, we find limited utility in cross-validation with external datasets (e.g., AidData).}  
+We use two exercises to examine what a rise in reporting captures. First, we compare changes in coverage with known episodes, including coups and diplomatic recognition switches. Second, we review articles from selected surges to check the assigned category and country.
 
 Turning to our first exercise, an abundance of high-profile cases illustrate major influence
 operations by both countries. For Russia, perhaps the most dramatic
@@ -538,9 +567,7 @@ Burkina Faso, Mali, and Niger. Red lines mark coup months. In all three
 cases, reporting is relatively muted prior to the coup periods and then
 rises sharply around the coups, with sustained higher volatility
 afterward—especially in Mali (2021) and Niger (2023). These patterns are
-consistent with well-known shifts in security partnerships. See Supplementary Materials *High-Profile
-Influence Operations* for a figure combining all influence reporting
-into one index.
+consistent with well-known shifts in security partnerships.
 
 ```{r, fig.width=8,fig.height=4}
 #| echo: false
@@ -585,10 +612,6 @@ Nicaragua, Panama, and Solomon Islands). @fig-prc-influence plots
 Chinese Diplomacy reporting in these cases. In each country, we observe
 clear spikes in reporting around the recognition months, followed by
 heterogeneous trajectories—some sustained, others more episodic.
-Consistent with the multi-dimensional nature of influence, related
-shifts also appear in Economic Power and Soft Power indicators (see
-Supplementary Materials *High-Profile Influence Operations* for a
-combined index).
 
 ```{r, fig.width=8,fig.height=6}
 #| echo: false
@@ -621,20 +644,17 @@ ggplot(dat, aes(x = date, y =  rai_idx_dip)) +
 
 These cases illustrate recent, high-profile efforts by Russia and China to exert influence over low- and
 middle-income countries and show how RAI captures them. Our second validation effort
-involves assessing the capacity of our data to detect lesser know surges in RAI activity. To do so, we audit 86 randomly selected RAI surges across 20 event types and 40 countries. For each surge we reviewed every article classified as the corresponding event type, assess whether it is classified and geoparsed properly, and assess whether the RAI surge withstands any misclassified articles.\footnote{For example, we detect a surge in Chinese foreign investment in Ghana in July of 2017. That surge was identified on the basis of 14 individual articles. In reading those articles, we find that all were properly geoparsed and that 10 were correctly classified as being about Chinese investments (in bauxite), while four were better classified as bearing on corruption related to Chinese investments in Ghana. The 10 successfully classified articles qualify as a surge according to our surge detection algorithm, so we assess this as a correctly identified surge.} Across the 86 surges encompassing 862 articles, our surge detection accurately identified 88 percent (76 of 86) of them. The 10 false positives suggest two classes of limitations inherent in our work. First, in countries with low news volumes in the *HQMARC* corpus (for instance, Tanzania and Cameroon) our country-specific approach to surge detection is more likely to flag months with a small number of RAI articles; these low-volume surges are inherently more sensitive to even a small number of article misclassifications. Unfortunately, despite our best efforts to identify scrapable sources, we cannot increase the volume of media output in low volume countries. Second, in a few cases geoparsing mistakes result in falsely identifying surges. Geoparsing is inherently challenging since articles published in one country are often about events in another country. Individual articles in Armenia, for instance, might have bylines from the capital city of Yerevan but be about arms transfers to Azerbaijan rather than to Armenia.\footnote{This example accounts for one of our surge 'misses'.} Despite, these challenges, our validation efforts confirm that our RAI data correctly captures major, much discussed surges in Russian and Chinese foreign activity *and* most far less conspicuous surges. See Supplementary Materials *Surge Validation* for further details.    
+examines less prominent increases in reporting. The authors reviewed articles from selected country–category surges and assessed whether the increase remained after accounting for articles assigned to the wrong category or country.\footnote{For example, we detect a surge in Chinese foreign investment in Ghana in July of 2017. That surge was identified on the basis of 14 individual articles. In reading those articles, we find that all were properly geoparsed and that 10 were correctly classified as being about Chinese investments (in bauxite), while four were better classified as bearing on corruption related to Chinese investments in Ghana. The 10 successfully classified articles qualify as a surge according to our surge detection algorithm, so we assess this as a correctly identified surge.} The authors’ final assessment retained 76 of 86 surges (88%) after applying a minimum of three articles. This proportion describes the retained surge sample. The 10 false positives suggest two classes of limitations inherent in our work. First, in countries with low news volumes in the *HQMARC* corpus (for instance, Tanzania and Cameroon) our country-specific approach to surge detection is more likely to flag months with a small number of RAI articles; these low-volume surges are inherently more sensitive to even a small number of article misclassifications. Unfortunately, despite our best efforts to identify scrapable sources, we cannot increase the volume of media output in low volume countries. Second, in a few cases geoparsing mistakes result in falsely identifying surges. Geoparsing is inherently challenging since articles published in one country are often about events in another country. Individual articles in Armenia, for instance, might have bylines from the capital city of Yerevan but be about arms transfers to Azerbaijan rather than to Armenia.\footnote{This example accounts for one of our surge 'misses'.} The review illustrates how a change in reporting can survive some article errors and how a small number of errors can produce an apparent surge. See Supplementary Materials *Surge Validation* for further details.
 
 ## Describing Authoritarian Influence Using RAI Data
 
-In this section, we describe *RAI* activity between 2012 and August
-2025. Because *RAI* is a reporting-based measure, we treat the analyses as descriptive and avoid causal claims.  In the remainder of this section, we zoom-out to analyze broader trends in foreign influence across aid-receiving countries. To simplify the analysis, we break our
-data into two historical periods: 2012-2021 and 2022-2025. We choose these periods because we see the nature of influence activity begin to change in the months around Russia's invasion of Ukraine. For higher-frequency visualizations, see Supplementary Materials *Dominant Themes at Higher Frequency*.
+We describe reporting from January 2012 through August 2025. For the dominant-theme maps, we divide the period before Russia’s full-scale invasion of Ukraine into 2012–2016 and 2017–2021 to show earlier changes in the mix of coverage. The relative Russia-share maps compare 2012–2021 with January 2022–August 2025.
 
 Throughout, aggregation from the monthly level to period averages is
 performed *after* normalization, treating each country-month equally.
 This ensures that shifts across periods reflect broad-based trends
 rather than a few high-activity months, and hedges against isolated
-misclassification errors. The approach does not affect the substantive
-findings.
+misclassification errors. The supplement compares this approach with weighting by publication volume. The leading theme agrees in 361 of 396 country–actor–period comparisons.
 
 ```{r}
 #| echo: false
@@ -686,253 +706,37 @@ rd3 = paste0(round(dip_av[dip_av$influencer == "Russia" & dip_av$period == "2022
 We begin by using the six themes in Table 1 to describe
 the most frequently reported-on tools used by Russia and China.
 Specifically, we calculate the most frequently reported-on theme for
-each country-period. This approach counts all classified articles
-equally. @fig-map_dominant-theme shows the dominant *RAI* tool by country for two
-periods. The left panel captures reports of Chinese influence and the
-right panel captures reports of Russian influence. For China, Economic
-Power remains the most dominant theme across countries in both
-periods, while Diplomacy becomes dominant in a growing subset of cases
-in 2022–2025. When pooling across countries at the monthly level,
+each country-period. @fig-map_dominant-theme shows China and Russia for each of the three periods. Economic Power led Chinese coverage in 52, 47 and 41 of the 66 countries, respectively. Diplomacy led in 6, 18 and 22. When pooling across countries at the monthly level,
 Diplomacy’s share of reported Chinese influence rises from `r cd1`
 (2012–2016) to `r cd2` (2017–2021) to `r cd3` (2022–2025), suggesting a
 gradual rebalancing rather than a wholesale shift away from economic
 tools.
 
-For Russia, the distribution is more mixed. Diplomacy is frequently
-dominant, but Hard Power becomes more salient in several countries after
-2022. Pooling across countries, the Diplomacy share increases from
+For Russia, Hard Power led in 34, 26 and 27 countries across the three periods. Diplomacy led in 14, 25 and 31. Pooling across countries, the Diplomacy share increases from
 `r rd1` (2012–2016) to `r rd2` (2017–2021) to `r rd3` (2022–2025), while
 Hard Power shows a marked rise around the invasion period. These
 descriptive patterns are consistent with a shift toward more coercive
 tools in the 2022–2025 period, though they remain measures of reporting
 rather than direct counts of actions.
 
-```{r, fig.width=7,fig.height=4.2}
+```{r, fig.width=7, fig.height=5}
 #| echo: false
 #| warning: false
-#| fig-pos: "!t"
 #| label: fig-map_dominant-theme
-#| fig-cap: "RAI tool with the greatest volume of reporting by country, measured as the normalized share of all articles classified into RAI categories that correspond with each tool. The left panel captures reports of Chinese influence and the right panel captures reports of Russian influence."
+#| fig-cap: "Most frequently reported influence theme by country and actor. Gray denotes countries outside the study. Each period gives equal weight to its months."
 
-# Pull map data and create versions for each historical period
-map = map_data('world')
-map = map %>% filter(region != "Antarctica")
-
-map2 = map %>%
-  mutate(period = "2012-2021")
-
-map3 = map %>%
-  mutate(period = "2022-2025")
-
-
-df = read_rai() |>
-  mutate(period = case_when(
-    date < "2022-01-01" ~ "2012-2021",
-    TRUE ~ "2022-2025"
-    )
-  ) |>
-  filter(influencer %in% "China") |>
-  select(country, date, period, starts_with("rai_idx"), -rai_idx_total) |>
-  pivot_longer(starts_with("rai_idx"), names_to = "theme") |>
-  mutate(theme = gsub("rai\\_idx\\_", "", theme))
-  
-df <- df |>
-  group_by(country, period, theme) |>
-  arrange(date) 
-
-df <- df |>
-  group_by(country, period, theme) |>
-    summarize(mean_value = mean(value),
-              .groups = "drop")
-
-df <- df |>
-  group_by(country, period) |>
-  mutate(share = mean_value / sum(mean_value))
-
-df$theme = factor(df$theme)
-df$theme = factor(df$theme, levels = gsub("rai_idx_", "", rai_vars_select$variable[2:7]), labels = rai_vars_select$name[2:7])
-
-df <- df |>
-  group_by(country, period) |>
-  slice_max(share)
-
-# Summary states for text
-ds = df |>
-  group_by(period, theme) |>
-  summarise(countries = n())
-
-
-## Maps
-map = bind_rows(map2, map3)
-
-df$country <- normalize_map_country(df$country)
-map = left_join(map, df %>% dplyr::rename(region = country) )
-
-# set map parameters
-map_theme = theme(axis.title.x = element_blank(), axis.text.x = element_blank(), 
-        axis.ticks.x = element_blank(), 
-        axis.title.y = element_blank(), axis.text.y = element_blank(), 
-        axis.ticks.y = element_blank(),
-        legend.position = "none",
-        plot.margin=unit(c(4, 4, 0, 4),"pt"))
-
-x_lim = c(-90,142)
-y_lim = c(-33, 52)
-
-theme_palette <- c(
-  "Backlash" = "#6A3D9A",
-  "Domestic Interference" = "#E31A1C",
-  "Diplomacy" = "#1F78B4",
-  "Economic Power" = "#33A02C",
-  "Hard Power" = "#FF7F00",
-  "Soft Power" = "#F4C430"
-)
-pal <- function(x) theme_palette[x]
-# map = map %>% mutate(theme = replace_na(as.character(theme), "No")) %>% mutate(theme = forcats::fct_relevel(theme, c(rai_vars_select$name[2:7], "No")))
-
-b = ggplot(map %>% filter(period == "2012-2021"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-
-c = ggplot(map %>% filter(period == "2022-2025"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-
-
-df = read_rai() |>
-  mutate(period = case_when(
-    date < "2022-01-01" ~ "2012-2021",
-    TRUE ~ "2022-2025"
-    )
-  ) |>
-  filter(influencer %in% "Russia") |>
-  select(country, date, period, starts_with("rai_idx"), -rai_idx_total) |>
-  pivot_longer(starts_with("rai_idx"), names_to = "theme") |>
-  mutate(theme = gsub("rai\\_idx\\_", "", theme))
-  
-df <- df |>
-  group_by(country, period, theme) |>
-  arrange(date) 
-
-df <- df |>
-  group_by(country, period, theme) |>
-    summarize(mean_value = mean(value),
-              .groups = "drop")
-
-df <- df |>
-  group_by(country, period) |>
-  mutate(share = mean_value / sum(mean_value))
-
-df$theme = factor(df$theme)
-df$theme = factor(df$theme, levels = gsub("rai_idx_", "", rai_vars_select$variable[2:7]), labels = rai_vars_select$name[2:7])
-
-df <- df |>
-  group_by(country, period) |>
-  slice_max(share)
-
-# Summary states for text
-ds = df |>
-  group_by(period, theme) |>
-  summarise(countries = n())
-
-## Maps
-map = bind_rows( map2, map3)
-
-df$country <- normalize_map_country(df$country)
-map = left_join(map, df %>% dplyr::rename(region = country) )
-
-
-e = ggplot(map %>% filter(period == "2012-2021"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-
-f = ggplot(map %>% filter(period == "2022-2025"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-
-# Create dummy map with all themes
-tmap = map |>
-  filter(period == "2012-2021") |>
-  mutate(theme = case_when(region == "Belarus" ~ "Backlash",
-                           region == "Georgia" ~ "Domestic Interference",
-                           TRUE ~ theme))
-
-
-legend = ggplot(tmap %>% filter(period == "2012-2021"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() +
-  theme(legend.position = "top",
-        legend.text = element_text(size = 5), legend.title=element_blank())
-
-rm(tmap)
-
-legend <- cowplot::get_legend(legend)
-
-# Arrange the plots in a 2-row by 3-column grid
-plots_grid <- plot_grid( b, e, c, f, nrow = 2)
-
-# Create text labels as ggplot objects
-left_label <- ggdraw() + draw_label("China") + theme_void() + theme(plot.margin = margin(0, 0, 0, 0))
-right_label <- ggdraw() + draw_label("Russia") + theme_void() + theme(plot.margin = margin(0, 0, 0, 0))
-
-# Arrange the legend with text labels on both sides
-legend_row <- plot_grid(left_label, legend, right_label, ncol = 3, rel_widths = c(1, 2, 1))
-
-
-# Combine the legend (in its own row) with the plots grid
-# You may need to adjust `rel_heights` depending on the size of your legend and desired layout
-final_layout <- plot_grid(
-  legend_row, # Center the legend
-  plots_grid,
-  nrow = 2,
-  rel_heights = c(0.05, .15) # Adjust these as needed
-)
-
-final_layout
-
-ggsave(here::here("writing/output/map_dominant-theme.png"), final_layout, height = 5, width = 7, dpi = 700)
-
-rm(b, c, e, f, fig, x_lim, y_lim, right_label, left_label, legend, legend_row, plots_grid, map, map_theme, final_layout)
+dominant_theme_map(read_rai(), normalize_map_country)
+ggsave(here::here("writing/output/map_dominant-theme.png"), height = 5, width = 7, dpi = 700)
 
 ```
 
-Next, we look at the share of all *RAI* reporting (both Russia and
-China) that is attributed to Russia. Again, this approach counts all
-classified articles equally; for example, an article reporting on a
-diplomatic statement by Russia would receive the same amount of weight
-as a report on a major transfer of technology by China. However, we
-expect that influence activity will receive coverage roughly
-proportional to its significance.
+We measure Russia’s relative share by dividing its mean monthly reporting rate by the sum of the two actors’ mean monthly rates. Each country-month receives equal weight within a period. Within a month, articles receive the same weight regardless of the category or the scale of the reported action.
 
 ```{r, fig.width=7, fig.height=7}
 #| echo: false
 #| warning: false
 #| label: fig-map_russia-influence-share
-#| fig-cap: "Relative share of RAI reporting attributed to Russia (Russia / [Russia + China]) by country and period."
+#| fig-cap: "Relative share of RAI reporting attributed to Russia (Russia / [Russia + China]) by country and period. Articles flagged for both actors enter each actor series. Splitting those assignments evenly yields a largest absolute change of 1.25 percentage points across the 132 country-periods."
 
 
 # Pull RAI data
@@ -957,7 +761,8 @@ df <- df |>
 
 
 ## Maps
-map = bind_rows(map2, map3)
+world <- map_data("world") |> filter(region != "Antarctica")
+map <- bind_rows(mutate(world, period = "2012-2021"), mutate(world, period = "2022-2025"))
 
 df$country <- normalize_map_country(df$country)
 map = left_join(map, df %>% dplyr::rename(region = country) )
@@ -974,8 +779,8 @@ map_theme = theme(axis.title.x = element_blank(), axis.text.x = element_blank(),
         legend.position = c(.22, .78), legend.box.background = element_rect(colour = "black"),
         plot.margin=unit(c(4, 4, 0, 4),"pt"))
 
-x_lim = c(-90,142)
-y_lim = c(-33, 52)
+x_lim = c(-120, 170)
+y_lim = c(-37, 58)
 
 b = ggplot(map %>% filter(period == "2012-2021"), 
        aes(x = long, y = lat, group = group, fill = russia_share)) +
@@ -1008,10 +813,7 @@ ggsave(here::here("writing/output/map_russia-influence-share.png"), fig, height 
 @fig-map_russia-influence-share plots Russia's share of total *RAI*
 reporting (Russia / \[Russia + China\]) for each country across periods.
 Because this is a *relative* measure, it is best interpreted as the
-balance of reporting between the two actors. The map suggests that Russian activity dominates in parts of Eastern and Central Europe and several Sahel countries, while Chinese
-activity is more dominant in parts of Southeast Asia and across much of
-Sub-Saharan Africa. Latin America and North Africa appear more mixed. Second, we see evidence of shifts in *relative* influence shares over time. In 2022–2025, Russia’s share of reporting increases in parts of the Sahel and North Africa, while China retains dominance in much of
-Sub-Saharan Africa and Southeast Asia.
+balance of reporting between the two actors. Russia accounts for a larger share in parts of Eastern and Central Europe and several Sahel countries. China accounts for a larger share in much of Southeast Asia and sub-Saharan Africa. Between periods, Russia’s share rose in parts of the Sahel, including Mauritania (14.9% to 32.7%). It fell in Algeria (57.5% to 54.4%), Morocco (42.3% to 40.5%) and Tunisia (46.3% to 30.0%).
 
 These descriptive patterns correspond with popular narratives that
 highlight growing Chinese influence in Africa and Latin America during
@@ -1104,22 +906,9 @@ Russian and Chinese *RAI* reporting over time. Reporting on Russian
 influence spikes around the annexation of Crimea (March 2014) and
 again around the invasion of Ukraine (February 2022), remaining elevated
 through mid-2023. Chinese reporting is comparatively stable through much
-of the series but rises in 2024–2025. If anything, China appears to have withdrawn internationally
-during the pandemic rather than intensifying its influence efforts.
-Because aggregation is performed after normalization, the post-2022
-increase in Russian reporting reflects broad-based activity across many
-countries and months, not a spike in a few cases.
+of the series but rises in 2024–2025. These comparisons of average country rates give equal weight to each of the 65 countries shown in the supplementary time series.
 
-The supplementary country-level period-change plot shows the percentage
-change in average monthly *RAI* articles between 2012–2021 and
-2022–2025. Russian influence increased broadly, with especially large
-gains in the Sahel and in
-Nicaragua [@newshub_russia_nicaragua_2022]. Notably, the increase was weakly negatively correlated with prior Russian activity (`r rc_list[1]`), suggesting Russia expanded most in
-places where it had been least active. The pattern for China is more
-heterogeneous, with increases in countries where China deepened
-engagement (Ukraine, Honduras, Cambodia) alongside declines
-elsewhere. Changes in Russian and Chinese influence across countries
-were only weakly correlated (`r rc_list[3]`), suggesting the two powers target different countries. 
+The country-level comparison shows particularly large increases in reporting on Russia in the Sahel and Nicaragua [@newshub_russia_nicaragua_2022]. Percentage changes in reporting on Russia were weakly correlated with initial Russian reporting levels (`r rc_list[1]`) and with changes in reporting on China (`r rc_list[3]`). Chinese coverage rose in Ukraine, Honduras and Cambodia and fell in other countries.
 
 ## Use Case: Testing Expectations of Russian Influence Activity
 
@@ -1143,12 +932,7 @@ activities commence, resources shift to the conflict and the window for
 influence preparation
 closes.
 
-To test these expectations, we use change-point detection to identify countries where Russia increased influence operations in the six months before the invasion of Ukraine—the
-window when the decision was likely already made [@sanger2024new].
-Change-point methods identify the time period with the single largest
-level-shift in the mean of a time series [@fryzlewicz2014wild]. We apply
-this to each country-theme combination for Russia, recovering the month
-when each major level-shift began.
+We test whether shifts in reporting clustered in the six months before the invasion [@sanger2024new]. For each of the 396 Russian country–theme series, we use binary segmentation to detect at most one shift in the mean [@fryzlewicz2014wild]. The procedure permits increases and decreases. It selected a change in 305 series. We date each change to the first month of the new segment.
 <!-- We investigate the nature and timing of Russian influence operations in the six months before their invasion of Ukraine.  -->
 
 ```{r}
@@ -1231,35 +1015,8 @@ cp_ep_pre <- get_cp("rai_idx_ep", "pre")
 cp_ep_prev5 <- get_cp("rai_idx_ep", "prev5")
 cp_ep_prev5_avg <- round(get_cp("rai_idx_ep", "prev5_avg"), 1)
 
-periods <- data.frame(
-  start_date = seq.Date(from = as.Date("2012-02-01"), to = as.Date("2021-08-01"), by = "6 months"),
-  end_date = seq.Date(from = as.Date("2012-07-31"), to = as.Date("2022-01-31"), by = "6 months")
-)
-
-all_combinations <- expand.grid(theme = unique(dat2$theme), period = seq_len(nrow(periods))) |>
-  left_join(periods |> mutate(period = seq_len(nrow(periods))) |> select(period, start_date, end_date), by = "period")
-
-period_data <- dat2 |>
-  filter(date < as.Date("2022-02-01")) |>
-  mutate(period = findInterval(date, periods$start_date, rightmost.closed = TRUE)) |>
-  filter(period > 0)
-
-summarized_data <- period_data |>
-  group_by(theme, period) |>
-  summarise(total_count = sum(count, na.rm = TRUE), .groups = "drop")
-
-complete_data <- all_combinations |>
-  left_join(summarized_data, by = c("theme", "period")) |>
-  mutate(total_count = ifelse(is.na(total_count), 0, total_count))
-
-pre_period_index <- which(periods$start_date == as.Date("2021-08-01"))
-complete_data <- complete_data |>
-  mutate(pre_invasion = ifelse(period == pre_period_index, 1, 0))
-
-get_p <- function(th) {
-  m <- lm(total_count ~ pre_invasion, data = complete_data |> filter(theme == th))
-  summary(m)$coefficients["pre_invasion", "Pr(>|t|)"]
-}
+period_models <- change_point_models(dat2)
+get_p <- function(th) period_models$p[match(th, period_models$theme)]
 
 p_fmt <- function(p) {
   if (is.na(p)) return("p = NA")
@@ -1274,20 +1031,7 @@ p_sp <- p_fmt(get_p("rai_idx_sp"))
 p_di <- p_fmt(get_p("rai_idx_di"))
 ```
 
-@fig-changepoint_themes presents evidence broadly consistent with our
-expectations. For Diplomacy, Hard Power, and Economic Power, there is a
-clear clustering of change-points in the six months before the invasion.
-To test this, we count the number of countries with
-change-points for each six-month period and regress those counts on an
-indicator for the pre-invasion period. Across our six themes, this
-indicator is statistically significant for Diplomacy (`r p_dip`) and
-Hard Power (`r p_hp`), but not for Economic Power (`r p_ep`), Soft Power
-(`r p_sp`), or Domestic Interference (`r p_di`)—consistent with our
-expectation that the pre-invasion surge was concentrated in more overt
-tools. For change-point analysis of all *RAI* influence themes and to
-see each country with a change-point in the six months before the
-invasion, see the Supplementary Materials *Change-point Months for all
-Themes*.
+@fig-changepoint_themes shows the monthly counts for the three focal themes. All 28 changes detected across the six themes in August 2021–January 2022 were increases. For each theme we compare the number of countries with a change in that half-year with the counts in the preceding 19 half-years, including periods with zero changes. The pre-invasion indicator is significant at the 5% level for Diplomacy (`r p_dip`) and Hard Power (`r p_hp`). The indicator falls short of that threshold for Economic Power (`r p_ep`), Soft Power (`r p_sp`), Domestic Interference (`r p_di`) and Backlash (`r p_fmt(get_p("rai_idx_bal"))`). The supplement reports the six estimates and shows the individual country series.
 
 For Diplomacy, `r cp_dip_pre` countries have change-points in the six
 months before the invasion, compared to `r cp_dip_prev5` over the
@@ -1379,57 +1123,32 @@ sumc = dat2 %>%
 #| warning: false
 #| label: changepoint-audit
 
-audit_raw <- readr::read_csv(
-  here::here("code", "validation", "changepoint_gpt", "event_summaries_gpt_summary.csv")
-)
-
-audit_pre <- audit_raw |>
-  mutate(Date = as.Date(Date, "%m/%d/%Y"),
-         Accuracy = ifelse(Signal == "Nothing", "False Positive", "True Positive")) |>
-  filter(Date < as.Date("2022-02-01") & Date > as.Date("2021-07-01")) |>
-  filter(Event %in% c("Diplomacy", "Hard Power", "Economic Power"))
-
-audit_articles <- sum(audit_pre$Num_Articles, na.rm = TRUE)
-
-audit_summary <- audit_pre |>
-  group_by(Event) |>
-  summarise(total = n(),
-            false_pos = sum(Accuracy == "False Positive"),
-            true_pos = sum(Accuracy == "True Positive"),
-            .groups = "drop")
-
-get_audit <- function(event, col) {
-  audit_summary[audit_summary$Event == event, col][[1]]
-}
-
-audit_dip_total <- get_audit("Diplomacy", "total")
-audit_dip_false <- get_audit("Diplomacy", "false_pos")
-audit_hp_total <- get_audit("Hard Power", "total")
-audit_hp_false <- get_audit("Hard Power", "false_pos")
-audit_ep_total <- get_audit("Economic Power", "total")
-audit_ep_false <- get_audit("Economic Power", "false_pos")
+source(here::here("code", "validation", "changepoint_gpt", "preinvasion_audit.R"))
+audit_pre <- read_preinvasion_audit(here::here("code", "validation", "changepoint_gpt",
+                                               "event_summaries_gpt_summary.csv"))
+audit_themes <- c(Diplomacy = "rai_idx_dip", `Economic Power` = "rai_idx_ep",
+                  `Hard Power` = "rai_idx_hp")
+current_cases <- result_dfi |>
+  transmute(Country = country, Date = t.cpt_result., col) |>
+  filter(col %in% unname(audit_themes), Date >= pre_start, Date <= pre_end)
+aligned_cases <- audit_pre |>
+  mutate(col = unname(audit_themes[Event])) |>
+  inner_join(current_cases, by = c("Country", "Date", "col"))
 ```
 
-To investigate the nature of these influence activities and confirm that these change-point months
-identify substantive, real-world developments, we conduct AI-assisted qualitative
-analysis. For each country-month in the audit sample (change-point
-months from August 2021–January 2022), we pull all relevant articles
-from *HQMARC* (`r format(audit_articles, big.mark = ",")` articles
-total) and prompt GPT-4 to summarize the key developments reported. We
-then assess whether each change-point reflects genuine Russian influence
-or misclassification. Change-point months are typically a period of slightly elevated activity
-*before* the main surge, not the peak itself. These initial months thus
-contain fewer articles and are more prone to misclassification, making
-the audit a demanding test of the data's ability to detect genuine
-influence episodes. A modest number of misclassifications aside, we find strong evidence that Russia increased foreign influence activities in the months before their invasion of Ukraine,
-especially in Diplomacy and Hard Power. Economic Power shows a smaller
-and statistically weaker pre-invasion surge. The reported influence
-activities underlying these trends appear consistent with attempts by
-Russia to shore-up bilateral relationships and encourage governing
-elites in target countries to maintain and deepen cooperation with
-Russia over the medium-term. See Supplementary Materials *Change-point Months in Time-Series* for full details.
+We also examined archived GPT-4 summaries of coverage from the same
+*HQMARC* corpus. The original exercise selected 24 country-month-theme
+cases in Diplomacy, Economic Power and Hard Power between August 2021
+and January 2022. The recorded article counts across these cases sum
+to `r sum(audit_pre$Num_Articles)`. A project coder identified substantive
+activity in 17 summaries and recorded “Nothing” for seven. Of the 20
+distinct country-months, 14 had substantive codes for every theme
+reviewed, five had none, and one had different outcomes across themes.
+The summaries contextualize what newspapers reported. Selection used the original change-point run. Of the archived cases, `r nrow(aligned_cases)` of 24 match a country, month and theme in the current
+pre-invasion series. The supplement gives the prompts, coding rule and
+theme-level counts.
 
-Having established descriptively that Russia expanded its foreign influence activities in many countries before the invasion of Ukraine, we turn to a more analytical question: Where would Russia target influence operations to most effectively mitigate blowback? IR theory suggests three characteristics that might determine which countries were targeted for pre-emptive Russian
+Given the pre-invasion increase in coverage of Russian activities, we turn to a more analytical question: Where would Russia target influence operations to most effectively mitigate blowback? IR theory suggests three characteristics that might determine which countries were targeted for pre-emptive Russian
 influence operations. First, an influencing country might target
 countries that are ideologically similar. The leadership in
 ideologically similar countries may have higher baseline trust, easing
@@ -1479,7 +1198,7 @@ cor_russia_china <- round(cor(unip_corr$idp_RUS, unip_corr$idp_CHN, use = "compl
 
 We operationalize ideological similarity using UN Ideal Point Distances
 [@voetendata]. For each target country, we calculate their average ideal
-point distance from 2017-2021 with Russia, China, and the Western Powers
+point distance from 2017–2020 with Russia, China, and the Western Powers
 (U.S., U.K., and France). We treat the Western Powers as a single block
 because their ideal point distances with other countries are extremely
 highly correlated. Alternatively, ideal point distances from China and
@@ -1509,18 +1228,15 @@ countries. See Supplementary Materials *Operationalizing Economic
 Dependence* for a detailed discussion and figures describing how these
 categories are defined.
 
-Our dependent variable is an indicator capturing whether the country
-experienced the onset of an RAI influence spike in the six
-months before Russia's invasion. Using OLS, we regress these on each
-independent variable described above. For each of the three focal *RAI*
+For each theme, the dependent variable equals one if an archived change-point summary for the country was coded as substantive, and zero otherwise. The regression includes August 2021 through January 2022 and February 2022 records flagged as preceding the invasion. This definition uses the human reading of the GPT summaries. We estimate linear probability models with the covariates described above. For each of the three focal *RAI*
 themes (Diplomacy, Hard Power, and Economic Power), we run one model
 with all independent variables excluding UN Ideal Point Distance (UNIPD)
 to China and one model including only UNIPD to China. We run separate
-models to avoid collinearity between UNIPD partners. Table 2 presents
+models to avoid collinearity between UNIPD partners. Table~\ref{tab:strategic} presents
 the
-results.\footnote{Our sample includes `r n_strategic` of the `r num_countries` countries in the *RAI* data. We lose `r num_countries - n_strategic` countries from the *RAI* sample due to missing COMTRADE data.}
+results.\footnote{Our sample includes `r n_strategic` of the `r num_countries` countries in the *RAI* data. The specifications with trade covariates use 51 countries because South Sudan lacks the exporter indicator.}
 
-The clearest ideological pattern appears in Diplomacy. A one-unit
+The Diplomacy coefficients keep their signs under every single-country omission. Excluding Mexico changes the Western-distance estimate from −0.229 to −0.227 and the China-distance estimate from 0.324 to 0.325. The supplement reports how inference varies when other countries are omitted. The clearest ideological pattern appears in Diplomacy. A one-unit
 increase in ideological distance from the Western powers
 ($range = 0.5$–$3.8$) is associated with about a 0.23 decrease in the
 probability of a Diplomacy change-point, while a one-unit increase in
@@ -1539,7 +1255,7 @@ shaped Hard Power or Economic Power targeting in this specification.
 \begin{table}[!ht]
 \centering
 \small
-\caption{OLS regression predicting countries targeted for Russian influence in 6 months before invasion of Ukraine}
+\caption{Probability of a substantive pre-invasion increase in reporting on Russia, by theme.}\label{tab:strategic}
 \input{figures/tp_full.tex}
 \end{table}
 ```
@@ -1582,8 +1298,7 @@ anchored in Economic Power with a gradual rise in Diplomacy. We present
 both relative shares and absolute levels to avoid misleading
 compositional inferences. For the pre-invasion period, change-points
 cluster in Diplomacy and Hard Power; Economic Power shows weaker
-evidence; and Soft Power and Domestic Interference show no pre-invasion
-surge—consistent with our theoretical expectations. We find suggestive
+evidence; and the Soft Power and Domestic Interference estimates fall short of the 5% threshold. We find suggestive
 evidence that Russia's pre-invasion diplomatic outreach was more likely
 in countries aligned with Western powers, while Hard Power and Economic
 Power targeting shows weaker links to economic dependence. These findings
@@ -1594,8 +1309,8 @@ salience in local reporting rather than verified action counts. Second, media
 capacity and press freedom vary across countries; we normalize by total news
 volume and seek to balance sources, but cross-country comparisons warrant
 caution. Third, covert activities—especially in Domestic Interference—are
-systematically underreported and should be interpreted as lower bounds.
-Fourth, coverage is restricted to aid-receiving countries, which is a deliberate design choice that precludes global coverage. Lastly, automated classification introduces some error, particularly for complex or multi-topic articles. Our workflow is designed for rapid retraining and audits when shifts in coverage suggest drift.
+difficult to observe in published news. The combination of missed activities and incidental mentions limits inference about their actual frequency.
+Fourth, the 66-country sample limits geographic generalization. Lastly, automated classification introduces some error, particularly for complex or multi-topic articles. Our workflow is designed for rapid retraining and audits when shifts in coverage suggest drift.
 
 In sum, *RAI* advances our ability to track authoritarian influence at
 high frequency and across multiple tools. As great power competition
@@ -1607,8 +1322,6 @@ updates and expansion to additional actors and categories as the
 geopolitical landscape evolves.
 
 <!-- The *RAI* dataset presents a valuable and timely resource for both academic researchers and policymakers. For researchers, this dataset offers a unique opportunity to study the dynamics of global power politics, enabling a deeper understanding of how Russia and China employ different tools. By uncovering patterns, trends, and correlations in their influence efforts, scholars will be able to make inferences about the underlying motives, mechanisms, and consequences of influence operations. Furthermore, this dataset can aid policymakers in crafting diplomatic and strategic approaches that align with ever-changing geopolitical realities, enhancing the ability to anticipate or mitigate the influence exerted by these countries. Thus, this dataset stands as a powerful tool for both academic research and effective policy formulation in an increasingly complex international arena. -->
-
-{{< pagebreak >}}
 
 ## References {.unnumbered}
 

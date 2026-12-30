@@ -1,0 +1,11 @@
+grouping,group,records,coded,location_accepted,category_accepted,combined_judgment_accepted
+language,English,229,229,211,183,171
+language,translated,292,292,260,234,213
+tab,DM,107,107,104,93,92
+tab,DR,180,180,143,112,85
+tab,EW,89,89,83,76,72
+tab,MVC,145,145,141,136,135
+tab,SA,320,0,,,
+translated domestic,empty CLIFF map,16,16,8,11,5
+translated domestic,populated CLIFF map,200,200,179,163,151
+workbook,all unique article IDs,841,521,471,417,384
