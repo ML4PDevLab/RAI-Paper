@@ -40,6 +40,9 @@ library(ggplot2)
 library(changepoint)
 library(cowplot)
 source(here::here("code", "local_sources.R"))
+source(here::here("code", "plot_dominant_themes.R"))
+source(here::here("code", "change_point_models.R"))
+dir.create(here::here("writing", "output"), recursive = TRUE, showWarnings = FALSE)
 # library(rai.atari)
 
 sample_countries <- readr::read_csv(here::here("data", "sample_countries.csv"))
@@ -161,20 +164,40 @@ select_top_countries <- function(df, value_col, n = 12) {
 
 ## Classifier Training and Evaluation
 
-This section provides a compact snapshot of the training data and test performance for the new ModernBERT-based classifier. We include only the most essential figures.
+The labeled data combine earlier database samples with examples sought for infrequent categories through event-specific keyword searches. The team used generative AI to screen some candidates. Research assistants reviewed examples and consulted the project lead on difficult cases. The final workbook supplies one event code per retained record. It does not preserve the independent judgments needed to compute intercoder reliability for these labels. The resulting class frequencies reflect the sampling design.
+
+The training code uses the English title and the first two sentences of the English body, adding up to two more sentences when the excerpt is shorter than 100 characters. Inputs are tokenized to a maximum of 256 tokens. The model scores 22 classes in one pass and selects the highest score. An article can have one category, two actor flags and multiple eligible countries. Inverse-frequency class weights give less frequent training labels greater weight.
+
+The final 15% evaluation split was also used for hyperparameter selection. Five-fold cross-validation on the labeled pool used the selected settings. The 1,550 evaluation rows include three identifiers also present in weight fitting and one exact duplicate model input across the split. Among 783 residual examples, the model assigned a substantive label to 49. Among 767 substantive examples, it assigned the correct category to 697, another substantive category to 34 and the residual category to 36. Errors at these two boundaries have different consequences for the index. Changing between two substantive categories can preserve the total while changing its composition. A change to or from the residual category alters the total.
 
 ### Training Data Balance
 
 ![Class distribution in the labeled training data (22 labels including `-999`).](figures/training/fig2_class_dist.png){#fig-train_class_dist fig-align="center" width="600"}
 
-### Test Set Performance
+### Internal evaluation
 
-![Per-class precision, recall, and F1 on the held-out test set.](figures/training/fig7_classification_report.png){#fig-train_class_report fig-align="center" width="600"}
+![Per-class precision, recall, and F1 on the 1,550-row internal evaluation split.](figures/training/fig7_classification_report.png){#fig-train_class_report fig-align="center" width="600"}
 
-![Confusion matrix on the held-out test set (row-normalized recall).](figures/training/fig9_confusion_normalized.png){#fig-train_confusion_norm fig-align="center" width="600"}
+![Confusion matrix on the internal evaluation split (row-normalized recall).](figures/training/fig9_confusion_normalized.png){#fig-train_confusion_norm fig-align="center" width="600"}
 
+
+### Performance by original language
+
+We linked identifiers from the original evaluation to article records in the monthly database. We recovered consistent original-language and English-destination fields for 1,449 of 1,550 examples. Of the remaining 101, 98 had no exact match, two had conflicting metadata and one lacked a confirmed English destination. The table uses exact agreement with the reference event label. Macro F1 gives each class equal weight and is reported for groups containing all 22 reference classes.
+
+| Source-language status | Articles | Correct label | Accuracy | Macro F1 |
+|:-----------------------|---------:|--------------:|---------:|---------:|
+| Originally English     |      521 |           487 |    93.5% |    0.878 |
+| Translated into English|      928 |           851 |    91.7% |    0.841 |
+| Unresolved             |      101 |            93 |    92.1% |          |
+
+The English and translated groups contain different mixes of articles. For instance, 222/521 English examples and 554/928 translated examples have the residual reference label. Among substantive examples, the model recovered the exact category for 280/299 in English (93.6%) and 330/374 in translation (88.2%). Limiting the comparison to records whose current titles corroborate the archived title gives 484/517 (93.6%) and 497/552 (90.0%), respectively. Current source metadata can differ from the record available during model fitting. Neither comparison isolates the effect of translation.
+
+Among translated language families with at least 30 observations, correct assignments numbered 582/636 for Indo-European, 113/126 for Turkic, 75/76 for Austronesian and 41/48 for Afro-Asiatic. The replication table gives support and accuracy for every observed family and original language, including smaller groups, and for countries inferred from registered domestic outlets. An outlet’s country measures where the story was published. It can differ from where the activity took place.
 
 ## Distribution of Domestic Sources in HQMARC
+
+We recovered omitted roster entries for Mexico, Costa Rica, Panama and the Solomon Islands from dated outlet files. For each country the accompanying national archive reproduces all 10,332 category counts and normalized rates and all 492 actor-month denominators through August 2025. Every newly listed outlet supplied the sole positive count in at least one category-month that reconciles exactly to the released national series. Mexico’s seven domestic outlets supplied positive counts in 157 of 164 months. In 595 category-months only Mexican outlets contributed and their counts sum to the national total. Across all 3,444 Mexican combined category-months the outlet sum differs from the national count in 59, so an exact domestic share cannot be recovered by simply adding the outlet files.
 
 ```{r}
 #| echo: false
@@ -255,6 +278,7 @@ The *HQMARC* corpus currently includes domestic media outlets publishing in `r n
 ```{r}
 #| echo: false
 #| warning: false
+#| results: asis
 
 # Loop over the dataframe and print each country with its languages
 for(i in 1:nrow(lan)) {
@@ -269,236 +293,39 @@ for(i in 1:nrow(lan)) {
 ```{r}
 #| echo: false
 #| warning: false
+#| results: asis
 
-library(knitr)
-opts_chunk$set(tidy.opts=list(width.cutoff=80),tidy=TRUE)
-
-cat("  -  International Sources:")
-
-counter <- 0  # Initialize counter
-for (country in isources) {
-    country <- sub("\\.csv$", "", country)
-    cat(paste0(country, ", "))
-    counter <- counter + 1
-    if (counter %% 6 == 0) {  # Check if counter is divisible by 5
-        cat("\n")  # Print newline after every 5 countries
-    }
+print_sources <- function(label, domains) {
+  names <- sub("\\.csv$", "", domains)
+  roster <- if (length(names)) paste(names, collapse = ", ") else "No verified domestic entry in this roster."
+  cat("**", label, ".** ", roster, "\n\n", sep = "")
 }
+print_sources("International sources", isources)
 
-
-```
-
-**Sub-Saharan Africa**:
-
-```{r}
-#| echo: false
-#| warning: false
-
-library(countrycode)
-
-rai = read_rai()
-rai$region <- countrycode::countrycode(rai$country, "country.name", "region")
-
-
-countries_afr <- unique(rai[rai$region == "Sub-Saharan Africa",]$country)
-
-cat("  -   Africa Regional Sources:", "\n")
-cat("africanews.com", "theeastafrican.co.ke", "iwpr.net\n\n")
-
-# Loop through countries
-for (country in countries_afr) {
-  cat(paste0("  -  ", country, ":\n"))
-  
-  sources = local_source_select(country)$lsources
-  sources = gsub("\\.csv$", "", sources)
-  
-  # Determine the number of columns based on the country
-  num_columns <- ifelse(country == "Liberia", 3, 5)
-  
-  counter <- 0  # Reset the counter for each country
-  
-  # Loop through sources
-  for (source in sources) {
-    counter <- counter + 1
-    cat(paste0( source))
-    
-    # Check if the counter reaches the specified number of columns
-    if (counter %% num_columns == 0) {
-      cat("\n")
-    } else {
-      cat(", ")
-    }
-  }
-  
-  cat("\n\n")
-}
-
-```
-
-**Middle East and North Africa**
-
-```{r, echo=FALSE}
-# Define the MENA countries
-countries_mena <- unique(rai[rai$region == "Middle East & North Africa",]$country)
-
-
-# Loop through MENA countries
-for (country in countries_mena) {
-  cat(paste0("  -  ", country, ":\n"))
-  
-  # Get the sources for the current country
-  sources <- local_source_select(country)$lsources
-  sources <- gsub("\\.csv$", "", sources)
-  
-  # Print the sources with bullet points
-  for (i in seq_along(sources)) {
-    cat(paste0( sources[i]))
-    
-    # Check if it's not the last source for the country
-    if (i < length(sources)) {
-      cat(", ")
-      
-      # Print newline after listing 3 sources
-      if (i %% 5 == 0) {
-        cat("\n")
-      }
-    } else {
-      cat("\n\n")  # Add an extra newline after listing all sources for the country
-    }
-  }
+countries <- unique(rai$country)
+regions <- countrycode::countrycode(countries, "country.name", "region")
+regions[grepl("^Middle East", regions)] <- "Middle East and North Africa"
+regions[countries == "Pakistan"] <- "South Asia"
+regions[regions %in% c("East Asia & Pacific", "South Asia")] <- "Asia"
+region_labels <- c("Sub-Saharan Africa", "Middle East and North Africa", "Europe & Central Asia",
+                   "Latin America & Caribbean", "Asia")
+stopifnot(all(regions %in% region_labels))
+regional_outlets <- list(
+  "Sub-Saharan Africa" = c("africanews.com", "theeastafrican.co.ke", "iwpr.net"),
+  "Europe & Central Asia" = c("euronews.com/tag/eastern-europe", "neweasterneurope.eu", "balkaninsight.com", "iwpr.net"),
+  "Latin America & Caribbean" = c("elpais.com", "cnnespanol.cnn.com", "iwpr.net"),
+  "Asia" = c("asiatimes.com", "asia.nikkei.com", "iwpr.net")
+)
+for (region in region_labels) {
+  cat("### ", region, "\n\n", sep = "")
+  if (region %in% names(regional_outlets)) print_sources("Regional sources", regional_outlets[[region]])
+  for (country in sort(countries[regions == region])) print_sources(country, local_source_select(country)$lsources)
 }
 ```
-
-**Eastern Europe**
-
-```{r, echo=FALSE}
-# Define the Eastern European regional sources
-cat("  -   Eastern Europe Regional Sources:\n")
-cat("euronews.com/tag/eastern-europe", "neweasterneurope.edu", "balkaninsight.com", "iwpr.net\n\n")
-
-# Define the Eastern European countries
-countries_est_eu <- unique(rai[rai$region == "Europe & Central Asia",]$country)
-
-# Loop through Eastern European countries
-for (country in countries_est_eu) {
-  cat(paste0("  -  ", country, ":\n"))
-  
-  # Get the sources for the current country
-  sources <- local_source_select(country)$lsources
-  sources <- gsub("\\.csv$", "", sources)
-  
-  # Print the sources with bullet points
-  for (i in seq_along(sources)) {
-    cat(paste0(sources[i]))
-    
-    # Check if it's not the last source for the country
-    if (i < length(sources)) {
-      cat(", ")
-      
-      # Print newline after listing 3 sources
-      if (i %% 5 == 0) {
-        cat("\n")
-      }
-    } else {
-      cat("\n\n")  # Add an extra newline after listing all sources for the country
-    }
-  }
-}
-
-```
-
-**Latin America and the Caribbean**:
-
-```{r, echo=FALSE}
-# Define the Latin America regional sources
-cat("  -   Latin America Regional Sources:\n")
-cat("elpais.com", "cnnespanol.cnn.com", "iwpr.net\n\n")
-
-# Define the Latin American countries
-countries_lacar <- unique(rai[rai$region == "Latin America & Caribbean",]$country)
-
-# Loop through Latin American countries
-for (country in countries_lacar) {
-  cat(paste0("  -  ", country, ":\n"))
-  
-  # Get the sources for the current country
-  sources <- local_source_select(country)$lsources
-  sources <- gsub("\\.csv$", "", sources)
-  
-  counter <- 0  # Reset the counter for each country
-  
-  # Loop through sources
-  for (source in sources) {
-    cat(paste0(source))
-    counter <- counter + 1
-    
-    # Check if it's not the last source for the country
-    if (counter < length(sources)) {
-      cat(", ")
-      
-      # Print newline after listing 5 sources
-      if (counter %% 5 == 0) {
-        cat("\n")
-      }
-    } else {
-      cat("\n\n")  # Add an extra newline after listing all sources for the country
-    }
-  }
-}
-
-```
-
-**Asia**:
-
-```{r, echo=FALSE}
-# Define the Asia regional sources
-cat("  -   Asia Regional Sources:\n")
-cat("asiatimes.com", "asia.nikkei.com", "iwpr.net\n\n")
-
-# Define the Asian countries
-countries_asia <- unique(rai[rai$region %in% c("East Asia & Pacific", "South Asia"),]$country)
-
-# Loop through Asian countries
-for (country in countries_asia) {
-  cat(paste0("  -  ", country, ":\n"))
-  
-  # Get the sources for the current country
-  sources <- local_source_select(country)$lsources
-  sources <- gsub("\\.csv$", "", sources)
-  
-  counter <- 0  # Reset the counter for each country
-  
-  # Loop through sources
-  for (source in sources) {
-    cat(paste0(source))
-    counter <- counter + 1
-    
-    # Check if it's not the last source for the country
-    if (counter < length(sources)) {
-      cat(", ")
-      
-      # Print newline after listing 5 sources
-      if (counter %% 5 == 0) {
-        cat("\n")
-      }
-    } else {
-      cat("\n\n")  # Add an extra newline after listing all sources for the country
-    }
-  }
-}
-
-```
-
 
 ## Using Keywords to Detect Influence 
 
-We begin by identifying articles that report on one of our 21 foreign influence categories. Next, we apply keyword filters to detect whether the main influence category being reported on involves Russian and Chinese agencies, companies, or officials. Specifically, articles get classified as Russian or Chinese influence respectively if they meet one of these two criteria.
-
-- Contains one or more of the following keywords in the *title*:
-  + **China**: China, Chinese
-  + **Russia**: Russia, Russian
--  Contains one or more keyword in the *main text*
-
+An article has one predicted category, including a residual category, and separate flags for China and Russia. The keyword dictionaries were designed to identify the country or adjective in the headline and names of associated officials, firms and agencies in the article. Stored actor flags and the dictionaries used to generate them can have different vintages. In a November 2026 replay, the implemented entity patterns treated word-boundary markers as literal text. Ordinary entity names therefore failed those matches, while the generic title strings still matched. The deployed dictionaries, the replayed screen and the flags used to make the paper panel represent different quantities. We cannot infer how often release-vintage flags missed an entity from the replay alone.
 
 ### Keyword Lists
 
@@ -534,8 +361,59 @@ Below is an incomplete list of sources consulted during keyword development:
 
 ### Validating the Keyword List
 
-We tested several versions of this keyword list to identify the list with the best balance between false positives and false negatives. To do so, we pulled a random sample using the new Chinese keywords for Serbia, Zimbabwe, and the Philippines. For 20 articles in each category classification, we read through the article to determine if the article was actually about Chinese influence. We then counted up the number of times each keyword appeared as a true positive or false positive. To reduce the computation cost of an extensive keyword list, we removed any keywords that was not contained in at least one article in this sample of countries between 2020 and 2024. Across these four countries, the share of total articles classified as Russian or Chinese influence that were correctly classified ranged from 74% to 83%.
+In July 2024 one research assistant read the translated titles and article text of 1,016 items from the Philippines, Serbia and Zimbabwe. The team sought up to 20 items per country and earlier event category, including the residual category. The articles were published from January 2012 to June 2024. The coder judged whether the story reported a specific action involving China and another country. The instructions included withheld aid and some conduct by private Chinese nationals. A positive judgment therefore does not establish that the Chinese government directed an action or achieved a foreign-policy objective.
 
+| Country | Reviewed articles matching any tested list | Coded positive | Share |
+|---|---:|---:|---:|
+| Philippines | 424 | 347 | 81.8% |
+| Serbia | 300 | 222 | 74.0% |
+| Zimbabwe | 292 | 209 | 71.6% |
+| Total | 1,016 | 778 | 76.6% |
+
+Among articles retrieved by the original list, 766 of 978 received a positive judgment (78.3%). The corresponding numbers were 766 of 979 for the expanded entity list (78.2%), 765 of 975 for the province-name variant (78.5%), and 777 of 1,013 for the variant that also searched for generic China terms near the beginning of the body (76.7%). The intersection of the four variants contained 975 articles. The sample contains no article missed by all four lists. Its country and category composition and the overlap between lists limit what these percentages establish about corpus-wide precision, missed coverage and relative dictionary performance.
+
+The Russian dictionary underwent a different check. The team compiled names from sanctions and other sources and retained candidate Russian names that appeared in a search of Serbian outlets during 2020–2024. Inspection of apparent Russian media references also identified ambiguous matches to Serbian place names. This work documented term occurrence and ambiguity. The 2024 exercise produced article-level judgments about Chinese activity only.
+
+An earlier human review in eight countries recorded a single binary judgment for coverage involving China or Russia. Applying the generic Russian title terms to those records yields 184 distinct translated titles. The pooled judgment was positive for 169 titles, negative for 14 and inconsistent across records sharing one title. The coding does not identify whether Russia initiated the reported action. Actor-specific accuracy therefore remains an open question.
+
+The pre-submission surge-review spreadsheet also preserves the cached actor flags. For all 841 distinct articles, the Russian and Chinese flags agree with their respective generic title checks (428 Russian, 418 Chinese, five matching both). These articles were drawn from selected surges. Agreement in this file cannot show how many entity-only articles the screen missed elsewhere.
+
+
+## Assigning coverage to a country
+
+The counter asks whether an article qualifies for each study country served by its outlet. For a domestic source, a map with a home-country place qualifies, with or without other countries present. An explicitly empty map also qualifies, by the outlet-home rule. A populated foreign-only map does not qualify for that home. For international and regional sources, an explicit place in the study country is required. An article can enter several eligible country series. Repeated cities or mentions within a country still count once. A missing map differs from an empty result. The archived counter includes some domestic records with missing maps in its all-news denominator even though they cannot enter the category-positive numerator.
+
+### Text and place recognition
+
+The documented implementation passes the cleaned headline and up to 1,200 characters of the stored English body for English originals. For translated records it passes the headline and available translated body, which may itself be an excerpt. Giving priority to the lead leaves less room for incidental background locations but can miss an intended target introduced later. Datelines can also supply places unrelated to the action. The sources establish how these input paths work. They do not identify the parser version and input length used for each historical article or demonstrate an optimal window.
+
+CLIFF/CLAVIN uses GeoNames to resolve place names [@dignazio2014cliff]. We use the place mentions that CLIFF returns, group distinct names by country and convert two-letter codes to the three-letter codes used in the panel. Project-specific rules handle documented errors. For example, the wrapper maps Kosovo’s XK to XKX, suppresses a “Capitol” match assigned to Malaysia and, on designated sources, adds South Sudan when the text names it or when Juba appears with a Sudan match. The counter also screens ambiguous references to Georgia using lists specific to the source’s coverage. These corrections occur in the wrapper or counter. A correct geographic name can still designate the venue, a byline or a country mentioned in passing.
+
+A shortened translation may omit the only informative place name. A changed spelling or transliteration may produce no match or point to another place. An empty map then admits a domestic article by its outlet, while an erroneous foreign-only map may exclude it. In the November domestic frame below, 3,271/126,052 event-positive home assignments used the fallback among English originals (2.59%), compared with 20,580/230,301 among translated records (8.94%). These percentages measure the use of the rule. The selected human judgments in *Surge Validation* address the separate question of whether the assigned location was appropriate.
+
+### Sensitivity to the outlet fallback
+
+We reconstructed the domestic candidate frame for January 2012–August 2025 using a November 2026 database extract. It includes 386 domestic-source domains, valid resolved or explicitly empty maps, and the keyword screen described above. The table precedes the Georgia text check. International and regional outlets and exceptional source assignments are outside this frame.
+
+| Location result relative to outlet | Keyword candidates | Category-positive | Count toward outlet home |
+|:-----------------------------------|-------------------:|------------------:|:-------------------------|
+| Home places only                   | 101,104            | 53,968            | Yes, explicit            |
+| Home and foreign places            | 396,262            | 278,534           | Yes, explicit            |
+| Empty location map                 | 86,081             | 23,851            | Yes, fallback            |
+| Foreign places only                | 1,207,513          | 727,927           | No                       |
+| **Total**                          | **1,790,960**      | **1,084,280**     |                          |
+
+Among category-positive home assignments the fallback accounts for 23,851/356,353 (6.69%). Including residual-category keyword candidates in the home-assignment denominator gives 86,081/583,447 (14.75%). Dropping fallback records leaves 332,502 category-positive assignments. The monthly share removed ranges from 3.16% to 11.51%. Both count series peak in March 2022, when the count falls from 8,555 to 7,809. The figure pools actors, countries and categories. Reproducing the normalized release figures under an explicit-location rule requires the historical assignments and the all-news denominator under that rule for each country-month.
+
+```{r}
+#| label: fig-home-assignment
+#| echo: false
+#| fig-cap: "Monthly category-positive home assignments in the November 2026 domestic reconstruction. The lower panel shows the percentage admitted by the outlet fallback."
+#| out-width: 98%
+knitr::include_graphics(here::here("Submissions", "4. JPR", "R&R", "allocation", "outlet_home_sensitivity.png"))
+```
+
+We drew 400 articles per location group for blinded human review, including the foreign-only group which the home rule would exclude. This design permits comparisons across rules. Overall estimates require weights proportional to each group’s frequency in the sampling frame. Each actor needs a separate judgment about the action, its initiator and the country affected. A category-negative or keyword-negative article has a different role in evaluating errors. The sample contains category-negative articles, but it cannot establish recall for articles the keyword screen missed.
 
 ## Assessing Outlet Independence
 
@@ -596,7 +474,9 @@ The weighting process adjusts article counts from state-owned and independent so
 
 ## Surge Validation
 
-The following table provides information on each country-event type-monthly surge investigated as part of our validation exercise. 
+The table lists the country, event category and month recorded for the surge exercise. It includes candidate months from the broader review, including a month after the panel cutoff. The final surge assessment imposed a minimum of three articles. The surviving review spreadsheet contains 841 distinct article IDs, of which 521 have explicit article-level judgments. The other 320 appear on a tab without those coding fields. The register, spreadsheet and final surge tally cover different units and stages of the review.
+
+Among the 521 articles with judgments, reviewers accepted the category for 417 and the location for 471. They accepted the category for 183/229 English originals and 234/292 translated articles. These are articles selected because they contributed to surges. Location judgments were positive for 211/229 English originals (92.1%) and 260/292 translated articles (89.0%). For translated domestic stories, reviewers accepted the location for 8/16 with an empty CLIFF map and 179/200 with a populated map. This comparison uses the stored parser field applicable to translated records. The small empty-map group and selection of surge months limit generalization. Outlet, country, language and subject matter vary across these groups. The two rates cannot isolate the effect of translation.
 
 ```{r tab-surge-validation-list}
 #| echo: false
@@ -737,7 +617,7 @@ As an alternative visualization, we break our data into three historical periods
 #| warning: false
 #| fig-pos: "!h"
 #| label: fig-plot_dominant-theme
-#| fig-cap: "Share of RAI activity across RAI tools over time, measured as the normalized share of all articles classified into RAI categories that correspond with each tool. We drop the last three months of data to avoid composition effects driven by changes in the last month of available data across countries."
+#| fig-cap: "Monthly share of reporting by theme across 65 countries, excluding Timor-Leste. We omit the last three months of the panel."
 
 df = read_rai() |>
   filter(! influencer %in% "Combined") |>
@@ -761,7 +641,7 @@ df = df |>
   mutate(value = value / sum(value)) |>
   # make it a factor for plotting labels
   mutate(influencer = factor(influencer, levels = c("China", "Russia"))) |>
-  filter( date < max(df$date)-91) # drop last 3 months to avoid composition effects
+  filter(date <= sort(unique(df$date), decreasing = TRUE)[4])
 
 ggplot(df , 
        aes(x = date, y = value, fill = theme)
@@ -843,8 +723,8 @@ map_theme = theme(axis.title.x = element_blank(), axis.text.x = element_blank(),
         legend.position = c(.22, .78), legend.box.background = element_rect(colour = "black"),
         plot.margin=unit(c(4, 4, 0, 4),"pt"))
 
-x_lim = c(-90,142)
-y_lim = c(-33, 52)
+x_lim = c(-120, 170)
+y_lim = c(-37, 58)
 
 a = ggplot(map %>% filter(period == "2012-2016"), 
        aes(x = long, y = lat, group = group, fill = russia_share)) +
@@ -885,227 +765,13 @@ fig = gridExtra::grid.arrange(a,b,c)
 
 {{< pagebreak >}}
 
-```{r, fig.width=7,fig.height=6}
+```{r, fig.width=7, fig.height=5}
 #| echo: false
 #| warning: false
-#| fig-pos: "!t"
 #| label: fig-map_dominant-theme
-#| fig-cap: "RAI tool with the greatest volume of reporting by country, measured as the normalized share of all articles classified into RAI categories that correspond with each tool. The left panel captures reports of Chinese influence and the right panel captures reports of Russian influence."
+#| fig-cap: "Most frequently reported influence theme by country and actor. Gray denotes countries outside the study. Each period gives equal weight to its months."
 
-df = read_rai() |>
-  mutate(period = case_when(
-    date < "2017-01-01" ~ "2012-2016",
-    date >= "2017-01-01" & date < "2022-01-01" ~ "2017-2021",
-    TRUE ~ "2022-2025"
-    )
-  ) |>
-  filter(influencer %in% "China") |>
-  select(country, date, period, starts_with("rai_idx"), -rai_idx_total) |>
-  pivot_longer(starts_with("rai_idx"), names_to = "theme") |>
-  mutate(theme = gsub("rai\\_idx\\_", "", theme))
-  
-df <- df |>
-  group_by(country, period, theme) |>
-  arrange(date) 
-
-df <- df |>
-  group_by(country, period, theme) |>
-    summarize(mean_value = mean(value),
-              .groups = "drop")
-
-df <- df |>
-  group_by(country, period) |>
-  mutate(share = mean_value / sum(mean_value))
-
-df$theme = factor(df$theme)
-df$theme = factor(df$theme, levels = gsub("rai_idx_", "", rai_vars_select$variable[2:7]), labels = rai_vars_select$name[2:7])
-
-df <- df |>
-  group_by(country, period) |>
-  slice_max(share)
-
-# Summary states for text
-ds = df |>
-  group_by(period, theme) |>
-  summarise(countries = n())
-
-
-## Maps
-map = bind_rows(map1, map2, map3)
-
-df$country <- normalize_map_country(df$country)
-map = left_join(map, df %>% dplyr::rename(region = country) )
-
-# set map parameters
-map_theme = theme(axis.title.x = element_blank(), axis.text.x = element_blank(), 
-        axis.ticks.x = element_blank(), 
-        axis.title.y = element_blank(), axis.text.y = element_blank(), 
-        axis.ticks.y = element_blank(),
-        legend.position = "none",
-        plot.margin=unit(c(4, 4, 0, 4),"pt"))
-
-x_lim = c(-90,142)
-y_lim = c(-33, 52)
-
-theme_palette <- c(
-  "Backlash" = "#6A3D9A",
-  "Domestic Interference" = "#E31A1C",
-  "Diplomacy" = "#1F78B4",
-  "Economic Power" = "#33A02C",
-  "Hard Power" = "#FF7F00",
-  "Soft Power" = "#F4C430"
-)
-pal <- function(x) theme_palette[x]
-# map = map %>% mutate(theme = replace_na(as.character(theme), "No")) %>% mutate(theme = forcats::fct_relevel(theme, c(rai_vars_select$name[2:7], "No")))
-
-a = ggplot(map %>% filter(period == "2012-2016"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-  
-
-b = ggplot(map %>% filter(period == "2017-2021"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-
-c = ggplot(map %>% filter(period == "2022-2025"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-
-
-df = read_rai() |>
-  mutate(period = case_when(
-    date < "2017-01-01" ~ "2012-2016",
-    date >= "2017-01-01" & date < "2022-01-01" ~ "2017-2021",
-    TRUE ~ "2022-2025"
-    )
-  ) |>
-  filter(influencer %in% "Russia") |>
-  select(country, date, period, starts_with("rai_idx"), -rai_idx_total) |>
-  pivot_longer(starts_with("rai_idx"), names_to = "theme") |>
-  mutate(theme = gsub("rai\\_idx\\_", "", theme))
-  
-df <- df |>
-  group_by(country, period, theme) |>
-  arrange(date) 
-
-df <- df |>
-  group_by(country, period, theme) |>
-    summarize(mean_value = mean(value),
-              .groups = "drop")
-
-df <- df |>
-  group_by(country, period) |>
-  mutate(share = mean_value / sum(mean_value))
-
-df$theme = factor(df$theme)
-df$theme = factor(df$theme, levels = gsub("rai_idx_", "", rai_vars_select$variable[2:7]), labels = rai_vars_select$name[2:7])
-
-df <- df |>
-  group_by(country, period) |>
-  slice_max(share)
-
-# Summary states for text
-ds = df |>
-  group_by(period, theme) |>
-  summarise(countries = n())
-
-## Maps
-map = bind_rows(map1, map2, map3)
-
-df$country <- normalize_map_country(df$country)
-map = left_join(map, df %>% dplyr::rename(region = country) )
-
-
-d = ggplot(map %>% filter(period == "2012-2016"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-  
-
-e = ggplot(map %>% filter(period == "2017-2021"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-
-f = ggplot(map %>% filter(period == "2022-2025"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-
-# Create dummy map with all themes
-tmap = map |>
-  filter(period == "2012-2016") |>
-  mutate(theme = case_when(region == "Belarus" ~ "Backlash",
-                           region == "Georgia" ~ "Domestic Interference",
-                           TRUE ~ theme))
-
-
-legend = ggplot(tmap %>% filter(period == "2012-2016"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() +
-  theme(legend.position = "top",
-        legend.text = element_text(size = 5), legend.title=element_blank())
-
-rm(tmap)
-
-legend <- cowplot::get_legend(legend)
-
-# Arrange the plots in a 2-row by 3-column grid
-plots_grid <- plot_grid(a, d, b, e, c, f, nrow = 3)
-
-# Create text labels as ggplot objects
-left_label <- ggdraw() + draw_label("China") + theme_void() + theme(plot.margin = margin(0, 0, 0, 0))
-right_label <- ggdraw() + draw_label("Russia") + theme_void() + theme(plot.margin = margin(0, 0, 0, 0))
-
-# Arrange the legend with text labels on both sides
-legend_row <- plot_grid(left_label, legend, right_label, ncol = 3, rel_widths = c(1, 2, 1))
-
-
-# Combine the legend (in its own row) with the plots grid
-# You may need to adjust `rel_heights` depending on the size of your legend and desired layout
-final_layout <- plot_grid(
-  legend_row, # Center the legend
-  plots_grid,
-  nrow = 2,
-  rel_heights = c(0.1, 1) # Adjust these as needed
-)
-
-final_layout
-
-# ggsave(here::here("writing/output/map_dominant-theme.png"), final_layout, height = 6, width = 7, dpi = 700)
-
-rm(a, b, c, d, e, f, fig, x_lim, y_lim, right_label, left_label, legend, legend_row, plots_grid, map, map_theme, final_layout)
+dominant_theme_map(read_rai(), normalize_map_country)
 
 ```
 
@@ -1237,7 +903,7 @@ In this section, we present figures from the *Describing Authoritarian Influence
 #| warning: false
 #| fig-pos: "!h"
 #| label: fig-plot_dominant-theme-alt
-#| fig-cap: "Share of RAI activity across RAI tools over time, measured as the normalized share of all articles classified into RAI categories that correspond with each tool. We drop the last three months of data to avoid composition effects driven by changes in the last month of available data across countries."
+#| fig-cap: "Monthly share of reporting by theme across 65 countries, excluding Timor-Leste. We omit the last three months of the panel."
 
 df = read_rai() |>
   filter( country != "Timor Leste") |>
@@ -1266,7 +932,7 @@ df = df |>
   mutate(value = value / sum(value)) |>
   # make it a factor for plotting labels
   mutate(influencer = factor(influencer, levels = c("China", "Russia"))) |> 
-  filter( date < max(df$date)-91) # drop last 3 months to avoid composition effects
+  filter(date <= sort(unique(df$date), decreasing = TRUE)[4])
 
 
 
@@ -1356,8 +1022,8 @@ map_theme = theme(axis.title.x = element_blank(), axis.text.x = element_blank(),
         legend.position = c(.22, .78), legend.box.background = element_rect(colour = "black"),
         plot.margin=unit(c(4, 4, 0, 4),"pt"))
 
-x_lim = c(-90,142)
-y_lim = c(-33, 52)
+x_lim = c(-120, 170)
+y_lim = c(-37, 58)
 
 a = ggplot(map %>% filter(period == "2012-2016"), 
        aes(x = long, y = lat, group = group, fill = russia_share)) +
@@ -1451,230 +1117,13 @@ fig = gridExtra::grid.arrange(a,b,c)
 {{< pagebreak >}}
 
 
-```{r, fig.width=7,fig.height=6}
+```{r, fig.width=7, fig.height=5}
 #| echo: false
 #| warning: false
-#| fig-pos: "!h"
 #| label: fig-map_dominant-theme-alt
-#| fig-cap: "RAI tool with the greatest volume of reporting by country, measured as the normalized share of all articles classified into RAI categories that correspond with each tool. The left panel captures reports of Chinese influence and the right panel captures reports of Russian influence."
+#| fig-cap: "Most frequently reported influence theme by country and actor after pooling article counts within each period. Gray denotes countries outside the study."
 
-df = read_rai() |>
-  mutate(period = case_when(
-    date < "2017-01-01" ~ "2012-2016",
-    date >= "2017-01-01" & date < "2022-01-01" ~ "2017-2021",
-    TRUE ~ "2022-2025"
-    )
-  ) |>
-  filter(influencer %in% "China") |>
-  select(country, date, period, article_total, starts_with("rai_idx"), -rai_idx_total) |>
-  pivot_longer(starts_with("rai_idx"), names_to = "theme") |>
-  mutate(theme = gsub("rai\\_idx\\_", "", theme)) |>
-  # De-normalize
-  mutate(value = (value * article_total)/10000 )
-  
-df <- df |>
-  group_by(country, period, theme) |>
-  arrange(date) |>
-  # Re-normalize
-  summarize(value = sum( value ) ,
-            article_total = sum(article_total),
-              .groups = "drop") |>
-  mutate(mean_value = (value / article_total) * 10000 )
-
-df <- df |>
-  group_by(country, period) |>
-  mutate(share = mean_value / sum(mean_value))
-
-df$theme = factor(df$theme)
-df$theme = factor(df$theme, levels = gsub("rai_idx_", "", rai_vars_select$variable[2:7]), labels = rai_vars_select$name[2:7])
-
-df <- df |>
-  group_by(country, period) |>
-  slice_max(share)
-
-# Summary states for text
-ds = df |>
-  group_by(period, theme) |>
-  summarise(countries = n())
-
-
-## Maps
-map = bind_rows(map1, map2, map3)
-
-df$country <- normalize_map_country(df$country)
-map = left_join(map, df %>% dplyr::rename(region = country) )
-
-# set map parameters
-map_theme = theme(axis.title.x = element_blank(), axis.text.x = element_blank(), 
-        axis.ticks.x = element_blank(), 
-        axis.title.y = element_blank(), axis.text.y = element_blank(), 
-        axis.ticks.y = element_blank(),
-        legend.position = "none",
-        plot.margin=unit(c(4, 4, 0, 4),"pt"))
-
-x_lim = c(-90,142)
-y_lim = c(-33, 52)
-
-theme_palette <- c(
-  "Backlash" = "#6A3D9A",
-  "Domestic Interference" = "#E31A1C",
-  "Diplomacy" = "#1F78B4",
-  "Economic Power" = "#33A02C",
-  "Hard Power" = "#FF7F00",
-  "Soft Power" = "#F4C430"
-)
-pal <- function(x) theme_palette[x]
-# map = map %>% mutate(theme = replace_na(as.character(theme), "No")) %>% mutate(theme = forcats::fct_relevel(theme, c(rai_vars_select$name[2:7], "No")))
-
-a = ggplot(map %>% filter(period == "2012-2016"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-  
-
-b = ggplot(map %>% filter(period == "2017-2021"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-
-c = ggplot(map %>% filter(period == "2022-2025"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-
-
-df = read_rai() |>
-  mutate(period = case_when(
-    date < "2017-01-01" ~ "2012-2016",
-    date >= "2017-01-01" & date < "2022-01-01" ~ "2017-2021",
-    TRUE ~ "2022-2025"
-    )
-  ) |>
-  filter(influencer %in% "Russia") |>
-  select(country, date, period, article_total, starts_with("rai_idx"), -rai_idx_total) |>
-  pivot_longer(starts_with("rai_idx"), names_to = "theme") |>
-  mutate(theme = gsub("rai\\_idx\\_", "", theme)) |>
-  # De-normalize
-  mutate(value = (value * article_total)/10000 )
-  
-df <- df |>
-  group_by(country, period, theme) |>
-  arrange(date) |>
-  # Re-normalize
-  summarize(value = sum( value ) ,
-            article_total = sum(article_total),
-              .groups = "drop") |>
-  mutate(mean_value = (value / article_total) * 10000 )
-
-df <- df |>
-  group_by(country, period) |>
-  mutate(share = mean_value / sum(mean_value))
-
-
-df$theme = factor(df$theme)
-df$theme = factor(df$theme, levels = gsub("rai_idx_", "", rai_vars_select$variable[2:7]), labels = rai_vars_select$name[2:7])
-
-df <- df |>
-  group_by(country, period) |>
-  slice_max(share)
-
-# Summary states for text
-ds = df |>
-  group_by(period, theme) |>
-  summarise(countries = n())
-
-## Maps
-map = bind_rows(map1, map2, map3)
-
-df$country <- normalize_map_country(df$country)
-map = left_join(map, df %>% dplyr::rename(region = country) )
-
-
-d = ggplot(map %>% filter(period == "2012-2016"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-  
-
-e = ggplot(map %>% filter(period == "2017-2021"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-
-f = ggplot(map %>% filter(period == "2022-2025"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() + 
-  map_theme
-
-# Create dummy map with all themes
-tmap = map |>
-  filter(period == "2012-2016") |>
-  mutate(theme = case_when(region == "Belarus" ~ "Backlash",
-                           region == "Georgia" ~ "Domestic Interference",
-                           TRUE ~ theme))
-
-
-legend = ggplot(tmap %>% filter(period == "2012-2016"), 
-       aes(x = long, y = lat, group = group, fill = theme)) +
-  geom_polygon(colour = "black", size=0.15) +
-  scale_fill_manual(values = pal(levels(df$theme)), drop = FALSE, limits = c(levels(df$theme)), name = "Dominant Theme" ) +
-  facet_wrap(~period, ncol = 1) +
-  coord_map(xlim = x_lim, ylim = y_lim) +
-  theme_bw() +
-  theme(legend.position = "top",
-        legend.text = element_text(size = 5), legend.title=element_blank())
-
-rm(tmap)
-
-legend <- cowplot::get_legend(legend)
-
-# Arrange the plots in a 2-row by 3-column grid
-plots_grid <- plot_grid(a, d, b, e, c, f, nrow = 3)
-
-# Create text labels as ggplot objects
-left_label <- ggdraw() + draw_label("China") + theme_void() + theme(plot.margin = margin(0, 0, 0, 0))
-right_label <- ggdraw() + draw_label("Russia") + theme_void() + theme(plot.margin = margin(0, 0, 0, 0))
-
-# Arrange the legend with text labels on both sides
-legend_row <- plot_grid(left_label, legend, right_label, ncol = 3, rel_widths = c(1, 2, 1))
-
-
-# Combine the legend (in its own row) with the plots grid
-# You may need to adjust `rel_heights` depending on the size of your legend and desired layout
-final_layout <- plot_grid(
-  legend_row, # Center the legend
-  plots_grid,
-  nrow = 2,
-  rel_heights = c(0.1, 1) # Adjust these as needed
-)
-
-final_layout
-
-rm(a, b, c, d, e, f, fig, x_lim, y_lim, right_label, left_label, legend, legend_row, plots_grid, map, map_theme, final_layout)
+dominant_theme_map(read_rai(), normalize_map_country, pool_articles = TRUE)
 
 ```
 
@@ -1688,14 +1137,14 @@ rm(a, b, c, d, e, f, fig, x_lim, y_lim, right_label, left_label, legend, legend_
 ## Increased Russian Activity Figures with Alternative Aggregation 
 
 
-In this section, we present figures from the *Increased Russian Activity* Section of the main text after changing our calculation so that aggregation is performed *before* normalization. This prevents giving equal weight to the share of articles reporting on RAI activity attributed to Russia or China for months in which there is very little activity as we do to months with high levels of activity. This method is more sensitive to outliers and measurement error. However, results are very similar to those presented in the main text.
+We pool articles across countries before normalization, giving more weight to countries with larger monthly news volumes. Both monthly level plots use the same 65-country comparison sample, excluding Timor-Leste, and omit the final three months of the panel.
 
 ```{r, fig.width=9,fig.height=7}
 #| echo: false
 #| warning: false
 #| fig-pos: "!h"
 #| label: fig-plot_level-increase
-#| fig-cap: "Levels of RAI activity over time, measured as the normalized share of all articles classified into RAI categories. Not all countries have been updated to include data for the last 3 months of the time-series, so we remove the final three months from the date in order to eliminate composition changes. The vertical dashed lines marks the month of Russia's annexation of Crimea in March 2014 and invasion of Ukraine in February 2022."
+#| fig-cap: "Coverage per 10,000 eligible articles, pooled across 65 countries through May 2025. Dashed lines mark March 2014 and February 2022."
 
 
 # rai_df <- rai.atari::rai
@@ -1711,14 +1160,14 @@ rai_df <- rai_df |>
   summarize(rai_idx_total_raw = (sum(rai_idx_total_raw, na.rm = TRUE) / sum(article_total, na.rm = TRUE)) * 10000,
             .groups = "drop")
 
-third_to_max_date <- sort(unique(rai_df$date), decreasing = TRUE)[3]
+last_plotted_month <- sort(unique(rai_df$date), decreasing = TRUE)[4]
 
 ggplot(rai_df %>%
-         filter(! date > third_to_max_date ), 
+         filter(date <= last_plotted_month),
        aes(x = date, y = rai_idx_total_raw, color = influencer,
            linetype = influencer)) +
   geom_line() +
-  geom_vline( xintercept = as.numeric(as.Date("2014-02-01")), linetype="dashed" ) +
+  geom_vline(xintercept = as.Date("2014-03-01"), linetype = "dashed") +
   geom_vline( xintercept = as.numeric(as.Date("2022-02-01")), linetype="dashed" ) + 
   scale_linetype_manual("Influencer", values = c("solid", "solid")) +
   scale_color_manual("Influencer", values = c("#ef0000","#1C3578")) +
@@ -1728,7 +1177,7 @@ ggplot(rai_df %>%
   theme(legend.text = element_text(size = 5), legend.title=element_text(size = 6),
         legend.position = c(.11, .78), legend.box.background = element_rect(colour = "black"))
         
-rm(third_to_max_date, rai_global )
+rm(last_plotted_month)
 
 ```
 
@@ -1827,9 +1276,20 @@ rm(rc1, rc2, rc3, rc4, ann_text, dfpr, dfp_c_share, dfp)
 {{< pagebreak >}}
 
 
+## Sensitivity of the country-level regressions
+
+We reproduced the six country-level regressions in the main text, then refitted each after omitting each country in its estimation sample. The binary outcome uses the archived human coding of pre-invasion coverage, including February summaries marked “before invasion.” The four-covariate models use 51 countries. South Sudan lacks the exporter indicator. The models using only distance from China use 52 countries. The UN distance file averages the available 2017–2020 observations.
+
+| Diplomacy predictor | All countries | Without Mexico | Range across single-country omissions |
+|:--------------------|--------------:|---------------:|--------------------------------------:|
+| Distance from Western powers | −0.229 | −0.227 | −0.392 to −0.157 |
+| Distance from China | 0.324 | 0.325 | 0.227 to 0.468 |
+
+The Western-distance coefficient remained negative in all 51 refits and reached a two-sided 5% significance threshold in 35. The China-distance coefficient remained positive in all 52 refits and reached that threshold in 48. Hungary and Ukraine marked the extremes of both ranges. No importer or exporter coefficient reached that threshold under any single-country omission. The results distinguish stability of the estimated direction from sensitivity of the uncertainty intervals.
+
 ## Operationalizing Economic Dependence
 
-We operationalize economic dependence by identifying commodities on which Russia is heavily reliant, either for imports or exports, and then identifying countries that trade in those commodities. We use comprehensive data on global imports and exports from UN COMTRAD at the HS4 level, covering roughly 1,000 commodity codes. We consider average trade flows from 2015--2023 (the latest COMTRADE coverage used in this update). We use constant 2015 US Dollars to measure trade value.
+We operationalize economic dependence by identifying commodities on which Russia is heavily reliant, either for imports or exports, and then identifying countries that trade in those commodities. We use comprehensive data on global imports and exports from UN COMTRADE at the HS4 level, covering roughly 1,000 commodity codes. We consider average trade flows from 2015--2023 (the latest COMTRADE coverage used in this update). We use constant 2015 US Dollars to measure trade value.
 
 First, we define criteria to categorize countries as import-reliant or export-reliant on specific commodities. Second, we identify countries that are major exporters of commodities on which Russia is import-reliant, referred to as *Import-Reliance Exporters (IREs)*. Third, we identify countries that are import-reliant on commodities for which Russia is export-reliant, which we term *Export-Reliance Importers (ERIs)*. 
 
@@ -1847,7 +1307,7 @@ We consider Russia to be import-reliant on commodities that meet both criteria. 
 
 Next, we identify countries that export commodities on which Russia is import-reliant, referred to as *Import Reliance Exporters (IREs)*. A country qualifies as an *IRE* if, for at least one commodity on which Russia is import-reliant, the value of the country's total exports exceeds 100% of the value of Russia’s total imports of that commodity, and the country exports at least 20 distinct import-reliance commodities. This ensures that the country has a substantial supply across multiple commodities on which Russia is heavily dependent. @fig-import_reliance_heading_exporters plots countries that qualify as *IREs*. Our current sample includes 9 countries in Africa, 4 in the Americas, 7 in Asia, and 5 in Europe.
 
-![Courtries exporting commodities on which Russia is import-reliant](import_reliance_heading_exporters.png){#fig-import_reliance_heading_exporters fig-align="center"}
+![Countries exporting commodities on which Russia is import-reliant](import_reliance_heading_exporters.png){#fig-import_reliance_heading_exporters fig-align="center"}
 
 {{< pagebreak >}}
 
@@ -1876,7 +1336,7 @@ Finally, we identify countries that are import-reliant on commodities on which R
 #| warning: false
 #| fig-pos: "!h"
 #| label: fig-changepoint_themes
-#| fig-cap: "Frequency of changepoint dates in Russian influence time-series for all target countries. We identify one changepoint for each country. change-points capture increases in the mean of the time-series."
+#| fig-cap: "Monthly counts of detected changes in mean reporting on Russia. Each country–theme series can contribute at most one change in either direction. Of 396 series, 305 have a detected change."
 
 
 rai_df <- read_rai()
@@ -1931,6 +1391,7 @@ break.vec <- c(as.Date("2012-01-01"),
                as.Date(max(rai$date)))
 des_break = break.vec[c(TRUE, FALSE, FALSE, FALSE, FALSE)]
 
+period_models <- change_point_models(dat2)
 dat2$theme = factor(dat2$theme)
 dat2$theme = factor(dat2$theme, levels = rai_vars_select$variable[2:7], labels = rai_vars_select$name[2:7])
 
@@ -1959,10 +1420,40 @@ rm( country_result, df, rai, rai_df, result_df)
 
 ```
 
-![OLS regression predicting number of countries targeted for Russian influence for each 6-month period from January 2024 through 2012. Pre-invasion is a binary indicator for the 6 months before invasion of Ukraine](figures/change-point-regression.png){#fig-change-point-regression fig-align="center" width="100%"}
+Each regression compares the count of countries with a detected change in August 2021–January 2022 with the mean count in the preceding 19 six-month periods, starting in February 2012. The difference is the coefficient on the pre-invasion indicator. We report conventional OLS standard errors and two-sided p-values.
+
+```{r}
+#| echo: false
+period_models |>
+  transmute(Theme = rai_vars_select$name[match(theme, rai_vars_select$variable)],
+            Earlier = earlier_mean, Final = pre_count, Difference = difference, SE = se,
+            p = ifelse(p < 0.001, "<0.001", sprintf("%.3f", p))) |>
+  knitr::kable(booktabs = TRUE, digits = 2,
+               caption = "Countries with a change in reporting by six-month period and theme.")
+```
 
 {{< pagebreak >}}
 
+
+## Reading the pre-invasion GPT summaries
+
+The archived prompts supplied the country, month, theme and article text. Each asked GPT-4 to rank at most ten reported developments by their political importance and volume of coverage, describe their nature, objectives and significance, and close with a short overview. The wording presupposes activity between Russia and the country, which can encourage a substantive summary even when a country appears only in background coverage. The five full prompt templates are in `code/validation/changepoint_gpt/event_prompts.csv` in the replication files. Three themes enter the pre-invasion exercise.
+
+The project coder entered a short description in the *Signal* field when the summary indicated substantive activity and “Nothing” otherwise. We count these recorded judgments. A blank field would remain uncoded. The article totals refer to inputs reported for each theme. A country-month can appear under multiple themes. The archive supplies summaries and codes but no article identifiers tying each summary to its inputs. These records do not measure fidelity to the raw text or agreement between independent coders.
+
+```{r}
+#| echo: false
+source(here::here("code", "validation", "changepoint_gpt", "preinvasion_audit.R"))
+summaries <- read_preinvasion_audit(here::here("code", "validation", "changepoint_gpt",
+                                               "event_summaries_gpt_summary.csv"))
+summaries |>
+  group_by(Theme = Event) |>
+  summarise(Cases = n(), Articles = sum(Num_Articles),
+            Substantive = sum(signal_code == "Substantive activity coded"),
+            Nothing = sum(signal_code == "No substantive activity coded"),
+            .groups = "drop") |>
+  knitr::kable(booktabs = TRUE, caption = "Archived human judgments of GPT summaries, August 2021 through January 2022.")
+```
 
 ## Change-point Months in Time-Series
 
@@ -1971,7 +1462,7 @@ rm( country_result, df, rai, rai_df, result_df)
 #| warning: false
 #| fig-pos: "!h"
 #| label: fig-dip_changepoints
-#| fig-cap: "Timing of changepoint dates in Russian influence time-series for the top 12 countries by peak Diplomacy reporting. Red points mark the identified change-point for each country."
+#| fig-cap: "Countries with a change in reporting on Russian Diplomacy in August 2021–January 2022. Red points mark the first month of the new segment."
 
 rai_df <- read_rai()
 rai_df <- rai_df %>%
@@ -2076,7 +1567,7 @@ ggplot(dip, aes(x = date, y =  rai_idx_dip)) +
 #| warning: false
 #| fig-pos: "!h"
 #| label: fig-hp_changepoints
-#| fig-cap: "Timing of changepoint dates in Russian influence time-series for the top 12 countries by peak Hard Power reporting. Red points mark the identified change-point for each country."
+#| fig-cap: "Countries with a change in reporting on Russian Hard Power in August 2021–January 2022. Red points mark the first month of the new segment."
 
 
 
@@ -2134,7 +1625,7 @@ ggplot(dip, aes(x = date, y =  rai_idx_hp)) +
 #| warning: false
 #| fig-pos: "!h"
 #| label: fig-ep_changepoints
-#| fig-cap: "Timing of changepoint dates in Russian influence time-series for the top 12 countries by peak Economic Power reporting. Red points mark the identified change-point for each country."
+#| fig-cap: "Countries with a change in reporting on Russian Economic Power in August 2021–January 2022. Red points mark the first month of the new segment."
 
 
 
@@ -2193,7 +1684,7 @@ ggplot(dip, aes(x = date, y =  rai_idx_ep)) +
 #| warning: false
 #| fig-pos: "!h"
 #| label: fig-di_changepoints
-#| fig-cap: "Timing of changepoint dates in Russian influence time-series for the top 12 countries by peak Domestic Interference reporting. Red points mark the identified change-point for each country."
+#| fig-cap: "Countries with a change in reporting on Russian Domestic Interference in August 2021–January 2022. Red points mark the first month of the new segment."
 
 
 
@@ -2252,7 +1743,7 @@ ggplot(dip, aes(x = date, y =  rai_idx_di)) +
 #| warning: false
 #| fig-pos: "!h"
 #| label: fig-sp_changepoints
-#| fig-cap: "Timing of changepoint dates in Russian influence time-series for the top 12 countries by peak Soft Power reporting. Red points mark the identified change-point for each country."
+#| fig-cap: "Countries with a change in reporting on Russian Soft Power in August 2021–January 2022. Red points mark the first month of the new segment."
 
 # rai_df <- rai.atari::rai %>% 
 rai_df = read_rai() %>%
@@ -2360,15 +1851,13 @@ rm(rc1, rc2, rc3, dfp_c_share_rc)
 
 ## Absolute and Country-Level Change in Influence Activity
 
-In this section, we investigate whether the intensity of reported influence activity has increased over time. The share map above is informative but potentially misleading if both actors move in the same direction. @fig-plot_level-increase therefore plots absolute levels of reporting (per 10k articles) for Russia and China. The vertical dashed lines mark Russia's annexation of Crimea (March 2014) and the invasion of Ukraine (February 2022). Reporting on Russian influence spikes around both events, with a pronounced and sustained elevation after 2022. Chinese influence reporting is comparatively stable through much of the series but rises in the later period, including a marked uptick in 2024–2025. These trends underscore the importance of distinguishing relative shares from absolute levels.
-
-Notably, there is a spike in Chinese activity in February 2020, as COVID cases accelerated. Indeed, there is little evidence of China systematically increasing foreign activities around COVID diplomacy, despite international concerns to the contrary. If anything, China seems to have withdrawn internationally in the face of the pandemic. For Russia, we see a sustained increase in influence activity in the year after their annexation of Crimea in March 2014. In 2022, we see a massive surge in influence beginning a few months before the invasion of Ukraine in February 2022 and continuing at an elevated level through mid-2023. Because aggregation from both the country-year to the influencer-year and from the monthly-level to an average across our two historical periods is performed *after* normalization, the visible increase in Russian influence was likely broad-based across many countries and months, rather than driven by intense activity in a small number of countries or months.\footnote{This coding choice has no influence on the broader findings. Figures where aggregation is performed *before* normalization are available in Supplementary Materials *Increased Russian Activity Figures with Alternative Aggregation*.}
+@fig-plot_level-increase_norm shows the monthly mean of the country-specific reporting rates, weighting each country equally. As in @fig-plot_level-increase, we omit Timor-Leste and the last three months of the panel. The two series use the same articles but give different weight to each country. Reporting on Russia peaks around the annexation of Crimea and the full-scale invasion of Ukraine. Reporting on China rises in early 2020 and again near the end of the series.
 
 ```{r, fig.width=8,fig.height=4}
 #| echo: false
 #| warning: false
 #| label: fig-plot_level-increase_norm
-#| fig-cap: "Levels of reported RAI activity over time, measured as articles per 10k published. The vertical dashed lines mark the month of Russia's annexation of Crimea in March 2014 and the invasion of Ukraine in February 2022. Not all countries have been updated to include data for the last 3 months of the time-series, so we remove the final three months to eliminate composition changes."
+#| fig-cap: "Mean country rate per 10,000 eligible articles across 65 countries through May 2025. Dashed lines mark March 2014 and February 2022."
 
 
 # rai_df <- rai.atari::rai
@@ -2379,18 +1868,17 @@ rai_df <- rai_df |>
   filter(influencer != "Combined") |>
   filter(country != "Timor Leste") |>
   group_by(influencer, date) |>
-  summarize(rai_idx_total = sum(rai_idx_total),
-            .groups = "drop") |>
-  filter( date < max(rai_df$date)-91) 
+  summarize(rai_idx_total = mean(rai_idx_total),
+            .groups = "drop")
 
-third_to_max_date <- sort(unique(rai_df$date), decreasing = TRUE)[3]
+last_plotted_month <- sort(unique(rai_df$date), decreasing = TRUE)[4]
 
 ggplot(rai_df %>%
-         filter(! date > third_to_max_date ), 
+         filter(date <= last_plotted_month),
        aes(x = date, y = rai_idx_total, color = influencer,
            linetype = influencer)) +
   geom_line() +
-  geom_vline( xintercept = as.numeric(as.Date("2014-02-01")), linetype="dashed" ) +
+  geom_vline(xintercept = as.Date("2014-03-01"), linetype = "dashed") +
   geom_vline( xintercept = as.numeric(as.Date("2022-02-01")), linetype="dashed" ) + 
   scale_linetype_manual("Influencer", values = c("solid", "solid")) +
   scale_color_manual("Influencer", values = c("#ef0000","#1C3578")) +
@@ -2402,13 +1890,13 @@ ggplot(rai_df %>%
         
 ggsave(here::here("writing/output/plot_level-increase.png"), height = 4, width = 7, dpi = 700)
 
-rm(third_to_max_date, rai_global )
+rm(last_plotted_month)
 
 ```
 
 To identify where increases in Russian influence were targeted, @fig-plot_period_levels plots the percentage change in average monthly *RAI* articles per 10,000 published articles between the 2012–2021 and 2022–2025 (through August 2025) periods. The distribution shows broad increases for Russia across a majority of countries, with especially large increases concentrated in the Sahel and in Nicaragua, which invited Russian Armed Forces to enter the country in 2022.\footnote{`Russian state TV calls on army to take up offer to set up forces in Nicaragua.,' \href{https://web.archive.org/web/20220624110926/https://www.newshub.co.nz/home/world/2022/06/russian-state-tv-calls-on-army-to-take-up-offer-to-set-up-forces-in-nicaragua.html}{Newshub}, June 22, 2022.} The pattern for China is more heterogeneous, with sizable increases in some cases alongside declines in others.
  
-For China, the pattern is mixed: some countries exhibit sizable increases while others show declines. Notable increases appear in Ukraine, which became China’s largest trading partner after 2019,\footnote{Jennings, Ralph. `War Puts Billions of Dollars in Ukraine-China Trade at Risk.,' \href{https://web.archive.org/web/20220302002406/https://www.voanews.com/a/war-puts-billions-of-dollars-in-ukraine-china-trade-at-risk-/6459878.html}{VOA News}, February 25, 2022.} experienced a major cyber-attack on the eve of Russia's invasion,\footnote{Tucker, Maxim. `China Accused of Hacking Ukraine Days Before Russian Invasion.,' \href{https://www.thetimes.co.uk/article/china-cyberattack-ukraine-z9gfkbmgf}{The Times}, April 1, 2022.} and became a focal point of mediation efforts.\footnote{Zubkova, Daria. `Just Peace in Ukraine Corresponds to Strategic Interests of China – Kuleba.,' \href{https://ukranews.com/en/news/1021966-just-peace-in-ukraine-corresponds-to-strategic-interests-of-china-kuleba}{Ukrainian News}, July 24, 2024.}\textsuperscript{,}\footnote{Dysa, Yuliia, and Tom Balmforth. `Ukraine's Foreign Minister Arrives in China to Discuss 'Fair Peace.',' \href{https://www.reuters.com/world/ukraines-foreign-minister-arrives-china-discuss-fair-peace-2024-07-23/}{Reuters}, July 23, 2024.} Other large increases appear in Nicaragua and Honduras—countries that established diplomatic relations with the PRC after 2018—and in Cambodia, Zambia, and Ethiopia, where China expanded economic and diplomatic engagement during this period.\footnote{Liu, Zongyuan Zoe and Nadia Clark. `Why Is China Investing In a 1.7 Billion Canal in Cambodia?,' \href{https://www.cfr.org/blog/why-china-investing-17-billion-canal-cambodia}{Council on Foreign Relations}, September 30, 2024.}\textsuperscript{,}\footnote{Sinyangwe, Chiwoyu. `African Debt: China to Co-Chair Debt Restructuring Talks with Zambia.,' \href{https://www.theafricareport.com/197544/african-debt-china-to-co-chair-debt-restructuring-talks-with-zambia/}{The Africa Report}, April 28, 2022.}\textsuperscript{,}\footnote{Reuters Staff. `China Upgrades Ties with Ethiopia in Fresh Africa Diplomacy Push.,' \href{https://www.reuters.com/article/markets/commodities/china-upgrades-ties-with-ethiopia-in-fresh-africa-diplomacy-push-idUSL1N3BN0IA/}{Reuters}, November 3, 2024.}
+Reporting on China rose in Ukraine, including coverage of diplomatic mediation efforts.\footnote{Zubkova, Daria. `Just Peace in Ukraine Corresponds to Strategic Interests of China – Kuleba.,' \href{https://ukranews.com/en/news/1021966-just-peace-in-ukraine-corresponds-to-strategic-interests-of-china-kuleba}{Ukrainian News}, July 24, 2024.}\textsuperscript{,}\footnote{Dysa, Yuliia, and Tom Balmforth. `Ukraine's Foreign Minister Arrives in China to Discuss 'Fair Peace.',' \href{https://www.reuters.com/world/ukraines-foreign-minister-arrives-china-discuss-fair-peace-2024-07-23/}{Reuters}, July 23, 2024.} Other large increases appear in Nicaragua and Honduras—countries that established diplomatic relations with the PRC after 2018—and in Cambodia, Zambia, and Ethiopia, where China expanded economic and diplomatic engagement during this period.\footnote{Liu, Zongyuan Zoe and Nadia Clark. `Why Is China Investing In a 1.7 Billion Canal in Cambodia?,' \href{https://www.cfr.org/blog/why-china-investing-17-billion-canal-cambodia}{Council on Foreign Relations}, September 30, 2024.}\textsuperscript{,}\footnote{Sinyangwe, Chiwoyu. `African Debt: China to Co-Chair Debt Restructuring Talks with Zambia.,' \href{https://www.theafricareport.com/197544/african-debt-china-to-co-chair-debt-restructuring-talks-with-zambia/}{The Africa Report}, April 28, 2022.}\textsuperscript{,}\footnote{Reuters Staff. `China Upgrades Ties with Ethiopia in Fresh Africa Diplomacy Push.,' \href{https://www.reuters.com/article/markets/commodities/china-upgrades-ties-with-ethiopia-in-fresh-africa-diplomacy-push-idUSL1N3BN0IA/}{Reuters}, November 3, 2024.}
 
 ```{r, fig.width=7,fig.height=9}
 #| echo: false
@@ -2522,16 +2010,25 @@ rm(rc1, rc2, rc3, ann_text, dfpr, dfp_c_share, dfp)
 
 ```
 
-Interestingly, the percentage increase in articles reporting on Russian influence was weakly negatively correlated with the level of Russian influence in the first period (`r rc_list[1]`), suggesting that Russian influence increased most dramatically in places where Russia was not previously exerting influence. This surge was only weakly correlated with China's share of total influence in the intermediate period at `r rc_list[2]`, suggesting Russia was not aggressively targeting its new influence at places where China held disproportionate sway. Similarly, the increase in the percentage change of Russian and Chinese influence between the first and second period was only weakly correlated at `r rc_list[3]`, suggesting that both powers were increasing their influence in different countries.
+Across the 65 countries in the comparison, the percentage change in Russian reporting correlated with its initial level at `r rc_list[1]` and with China’s initial share of coverage at `r rc_list[2]`. The correlation between the two actors’ percentage changes was `r rc_list[3]`. These correlations describe patterns of coverage across countries.
 
-{{< pagebreak >}}
-
+```{=latex}
+\clearpage
+```
 
 ## Detection of RAI Surges
 
-Our approach begins with winsorization of the monthly normalized event counts. This  curbs the influence of extreme outliers by replacing values beyond a specified percentile threshold with the nearest boundary value. Next, we apply a 25-month rolling window to smooth the normalized event counts and perform a grid search to tune various parameters. These include the multipliers for weighted means and weighted standard deviations, as well as the binning weights and decay functions that govern how observations in the window are weighted. To capture shocks accurately, we employ two distinct weighting schemes for the historical (left-hand side, LHS) and future (right-hand side, RHS) segments of the rolling window. For the LHS window, we use a non-linear decay weighting that places progressively less emphasis on more distant historical months, enabling the detection of rapid changes in recent data. For the RHS window, we apply binning weights that decay linearly over time, preventing overestimation of peaks when the underlying data structure shifts. Combining winsorization with context-sensitive decay and binning weights enables monthly detection of significant increases in each civic space event type.
+The event detector operates on each country–actor–category series of monthly reporting rates. A series with any absolute z-score above two receives a 10% cap in each tail. Otherwise the rates enter the detector unchanged. A missing value anywhere in the archived series prevents this trigger from firing. The detector compares each original focal value with up to 12 neighboring months on each side, weighting earlier months with exponential decay and later months with linear decay. A neural classifier trained on visually identified increases in 30 country–event series supplies a second signal. The algorithm combines the signals, includes the three largest absolute monthly values as candidates, and applies a neighboring-month rule. Reported event surges also require at least three underlying articles. The theme-level pre-invasion analysis instead allows at most one change in the mean of each uncapped monthly theme series.
 
-Next, we trained a neural network model to detect spikes in a human-labeled dataset covering the full time-series for 30 country-event pairs. We conducted human-labeling by asking humans to identify months with visually distinct, sharp increases in our event measures. Human labelers were instructed to identify no more than 15% of overall months as shocks, ensuring that peaks are not overly frequent in highly variable data while still capturing meaningful shifts in lower-variance event types. When either the statistical or neural network model detect a shock, we label that month as a shock in the data. Finally, given the small number of RAI articles in any given month for some countries with low-volume, we recode any surge that occurs as a result of 2 or few monthly articles as zero.
+We replayed the archived detector and its trained neural model with the full input histories, which extend to November or December 2025, and evaluated January 2012 through August 2025. The original settings reproduce every one of the 681,912 event flags before the final merge. The cap activated in 725 of 4,158 series and altered 9,394 inputs in the study period (1.38%). With the three-article minimum held fixed, omitting the cap removed 9.64% of the China flags, 7.08% of the Russia flags and 8.48% of the Combined flags. No new flagged months appeared. Combined is the union series with its own detector.
+
+| Actor series | Original detector | Without winsorization | Flags removed |
+|:-------------|------------------:|----------------------:|--------------:|
+| China        |             5,158 |                 4,661 |           497 |
+| Russia       |             4,575 |                 4,251 |           324 |
+| Combined     |             7,843 |                 7,178 |           665 |
+
+These totals include the recoverable Mexican flags. The final archive keyed Mexico’s actor names differently from the intermediate file. Its case-sensitive merge turned all Mexican event flags into zeros, including 118 China, 110 Russia and 193 Combined category-months meeting the article minimum. Across the 65 countries whose final flags reproduce exactly, omitting the cap reduces Combined flags from 7,650 to 7,038 (8.00%). Keeping the cap but raising the minimum to four articles reduces them to 5,909. These checks evaluate event-flag sensitivity. The released reporting rates and the separate theme-level change-point analysis do not use the affected flags. All six archived ensemble theme-flag columns were unpopulated before the merge and zero-filled afterward.
 
 ## References {.unnumbered}
 

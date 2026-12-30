@@ -1,0 +1,116 @@
+scope,group,n,correct_22_class,accuracy,reference_labels_observed,macro_f1_all_22,truth_substantive,correct_substantive_label,truth_residual,correct_residual,missed_substantive,false_substantive
+all,all,1550,1431,0.923226,22,0.883407,767,697,783,734,36,49
+language status,original English,521,487,0.934741,22,0.878149,299,280,222,207,8,15
+title-corroborated,original English,517,484,0.93617,22,0.878212,296,277,221,207,8,14
+distinct from weight-fitting identifiers and inputs,original English,520,487,0.936538,22,0.881073,298,280,222,207,8,15
+language status,translated to English,928,851,0.917026,22,0.840736,374,330,554,521,26,33
+title-corroborated,translated to English,552,497,0.900362,21,,245,215,307,282,17,25
+distinct from weight-fitting identifiers and inputs,translated to English,928,851,0.917026,22,0.840736,374,330,554,521,26,33
+language status,unresolved,101,93,0.920792,11,,94,87,7,6,2,1
+original language,ar,48,41,0.854167,11,,33,31,15,10,0,5
+original language,az,16,13,0.8125,8,,9,6,7,7,2,0
+original language,be,9,8,0.888889,5,,6,5,3,3,1,0
+original language,bn,72,66,0.916667,13,,31,27,41,39,2,2
+original language,en,521,487,0.934741,22,0.878149,299,280,222,207,8,15
+original language,es,128,119,0.929688,19,,58,54,70,65,2,5
+original language,fr,73,60,0.821918,16,,40,32,33,28,5,5
+original language,hi,82,82,1.0,3,,3,3,79,79,0,0
+original language,hu,15,14,0.933333,2,,1,0,14,14,0,0
+original language,hy,35,35,1.0,3,,2,2,33,33,0,0
+original language,id,64,63,0.984375,13,,22,21,42,42,1,0
+original language,ka,10,10,1.0,5,,6,6,4,4,0,0
+original language,kg,2,2,1.0,1,,0,0,2,2,0,0
+original language,km,4,3,0.75,1,,0,0,4,3,0,1
+original language,mk,8,7,0.875,2,,1,0,7,7,1,0
+original language,ms,10,10,1.0,2,,1,1,9,9,0,0
+original language,ne,3,2,0.666667,2,,1,0,2,2,1,0
+original language,pt,17,16,0.941176,5,,9,9,8,7,0,1
+original language,ro,9,8,0.888889,2,,1,0,8,8,1,0
+original language,ru,125,114,0.912,18,,79,73,46,41,3,5
+original language,rw,1,1,1.0,1,,0,0,1,1,0,0
+original language,si,8,7,0.875,1,,0,0,8,7,0,1
+original language,sq,24,20,0.833333,4,,3,1,21,19,2,2
+original language,sr,6,6,1.0,2,,1,1,5,5,0,0
+original language,sw,4,4,1.0,3,,2,2,2,2,0,0
+original language,tl,2,2,1.0,1,,0,0,2,2,0,0
+original language,tr,97,89,0.917526,18,,44,39,53,50,3,3
+original language,uk,22,18,0.818182,12,,18,15,4,3,2,1
+original language,ur,15,14,0.933333,1,,0,0,15,14,0,1
+original language,uz,13,11,0.846154,3,,2,1,11,10,0,1
+original language,zh,6,6,1.0,2,,1,1,5,5,0,0
+original language family among translations,Afro-Asiatic,48,41,0.854167,11,,33,31,15,10,0,5
+original language family among translations,Austroasiatic,4,3,0.75,1,,0,0,4,3,0,1
+original language family among translations,Austronesian,76,75,0.986842,14,,23,22,53,53,1,0
+original language family among translations,Indo-European,636,582,0.915094,22,0.838608,253,222,383,360,20,23
+original language family among translations,Kartvelian,10,10,1.0,5,,6,6,4,4,0,0
+original language family among translations,Niger-Congo,5,5,1.0,3,,2,2,3,3,0,0
+original language family among translations,Sino-Tibetan,6,6,1.0,2,,1,1,5,5,0,0
+original language family among translations,Turkic,126,113,0.896825,20,,55,46,71,67,5,4
+original language family among translations,Unresolved language family (ambiguous source code),2,2,1.0,1,,0,0,2,2,0,0
+original language family among translations,Uralic,15,14,0.933333,2,,1,0,14,14,0,0
+local outlet country from registered host,AGO,11,10,0.909091,3,,6,6,5,4,0,1
+local outlet country from registered host,ALB,12,11,0.916667,1,,0,0,12,11,0,1
+local outlet country from registered host,ARM,36,35,0.972222,3,,2,2,34,33,0,1
+local outlet country from registered host,AZE,50,45,0.9,13,,41,37,9,8,3,1
+local outlet country from registered host,BEN,4,4,1.0,4,,3,3,1,1,0,0
+local outlet country from registered host,BFA,1,1,1.0,1,,0,0,1,1,0,0
+local outlet country from registered host,BGD,61,56,0.918033,11,,21,18,40,38,2,2
+local outlet country from registered host,BLR,33,30,0.909091,8,,18,17,15,13,1,2
+local outlet country from registered host,CMR,7,6,0.857143,1,,0,0,7,6,0,1
+local outlet country from registered host,COD,1,1,1.0,1,,0,0,1,1,0,0
+local outlet country from registered host,COL,22,22,1.0,7,,16,16,6,6,0,0
+local outlet country from registered host,CRI,3,3,1.0,1,,0,0,3,3,0,0
+local outlet country from registered host,DOM,6,5,0.833333,2,,1,0,5,5,1,0
+local outlet country from registered host,DZA,19,17,0.894737,8,,13,12,6,5,0,1
+local outlet country from registered host,ECU,18,17,0.944444,8,,10,10,8,7,0,1
+local outlet country from registered host,ETH,1,1,1.0,1,,1,1,0,0,0,0
+local outlet country from registered host,GEO,8,8,1.0,3,,4,4,4,4,0,0
+local outlet country from registered host,GHA,11,11,1.0,7,,7,7,4,4,0,0
+local outlet country from registered host,GTM,4,3,0.75,1,,0,0,4,3,0,1
+local outlet country from registered host,HND,11,10,0.909091,2,,1,0,10,10,0,0
+local outlet country from registered host,HUN,13,12,0.923077,2,,1,0,12,12,0,0
+local outlet country from registered host,IDN,25,25,1.0,11,,12,12,13,13,0,0
+local outlet country from registered host,IND,201,192,0.955224,17,,55,49,146,143,1,3
+local outlet country from registered host,JAM,13,11,0.846154,6,,7,7,6,4,0,2
+local outlet country from registered host,KAZ,9,9,1.0,4,,4,4,5,5,0,0
+local outlet country from registered host,KEN,6,6,1.0,4,,5,5,1,1,0,0
+local outlet country from registered host,KGZ,15,13,0.866667,3,,2,0,13,13,1,0
+local outlet country from registered host,KHM,6,5,0.833333,1,,0,0,6,5,0,1
+local outlet country from registered host,LBR,2,2,1.0,1,,0,0,2,2,0,0
+local outlet country from registered host,LKA,11,9,0.818182,2,,1,0,10,9,1,1
+local outlet country from registered host,MAR,10,8,0.8,5,,5,5,5,3,0,2
+local outlet country from registered host,MDA,9,8,0.888889,2,,1,0,8,8,1,0
+local outlet country from registered host,MKD,9,8,0.888889,2,,1,0,8,8,1,0
+local outlet country from registered host,MLI,11,7,0.636364,7,,7,3,4,4,2,0
+local outlet country from registered host,MOZ,4,4,1.0,2,,1,1,3,3,0,0
+local outlet country from registered host,MRT,8,7,0.875,5,,5,5,3,2,0,1
+local outlet country from registered host,MWI,6,6,1.0,4,,4,4,2,2,0,0
+local outlet country from registered host,MYS,61,56,0.918033,11,,36,33,25,23,3,2
+local outlet country from registered host,NAM,1,1,1.0,1,,0,0,1,1,0,0
+local outlet country from registered host,NER,1,1,1.0,1,,0,0,1,1,0,0
+local outlet country from registered host,NGA,28,26,0.928571,8,,12,10,16,16,1,0
+local outlet country from registered host,NIC,11,9,0.818182,6,,8,7,3,2,0,1
+local outlet country from registered host,NPL,7,6,0.857143,3,,2,1,5,5,1,0
+local outlet country from registered host,PAK,35,32,0.914286,2,,1,0,34,32,1,2
+local outlet country from registered host,PAN,2,2,1.0,1,,0,0,2,2,0,0
+local outlet country from registered host,PER,9,9,1.0,2,,1,1,8,8,0,0
+local outlet country from registered host,PHL,22,20,0.909091,8,,16,14,6,6,1,0
+local outlet country from registered host,PRY,4,4,1.0,1,,0,0,4,4,0,0
+local outlet country from registered host,RWA,4,4,1.0,2,,1,1,3,3,0,0
+local outlet country from registered host,SEN,7,7,1.0,3,,2,2,5,5,0,0
+local outlet country from registered host,SGP,1,1,1.0,1,,1,1,0,0,0,0
+local outlet country from registered host,SLB,1,1,1.0,1,,0,0,1,1,0,0
+local outlet country from registered host,SLV,21,18,0.857143,8,,7,6,14,12,1,2
+local outlet country from registered host,SRB,4,4,1.0,1,,0,0,4,4,0,0
+local outlet country from registered host,SSD,8,5,0.625,3,,3,3,5,2,0,3
+local outlet country from registered host,TUN,9,7,0.777778,8,,7,6,2,1,1,1
+local outlet country from registered host,TUR,84,77,0.916667,15,,34,29,50,48,3,2
+local outlet country from registered host,TZA,11,10,0.909091,8,,8,7,3,3,0,0
+local outlet country from registered host,UGA,2,1,0.5,1,,0,0,2,1,0,1
+local outlet country from registered host,UKR,64,57,0.890625,17,,53,48,11,9,3,2
+local outlet country from registered host,UZB,19,17,0.894737,3,,2,1,17,16,0,1
+local outlet country from registered host,XKX,7,5,0.714286,2,,1,0,6,5,1,1
+local outlet country from registered host,ZAF,6,6,1.0,1,,0,0,6,6,0,0
+local outlet country from registered host,ZMB,1,0,0.0,1,,0,0,1,0,0,1
+local outlet country from registered host,ZWE,7,6,0.857143,2,,1,1,6,5,0,1
+local outlet country from registered host,unresolved,436,411,0.942661,22,0.888957,316,298,120,113,6,7

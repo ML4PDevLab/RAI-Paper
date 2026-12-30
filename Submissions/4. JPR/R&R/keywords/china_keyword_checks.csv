@@ -1,0 +1,21 @@
+country,screen,reviewed,positive,negative,positive_pct
+Philippines,Any tested list,424,347,77,81.8
+Philippines,Original list,411,340,71,82.7
+Philippines,Expanded entity list,412,341,71,82.8
+Philippines,Province-name variant,410,340,70,82.9
+Philippines,Early-body variant,423,346,77,81.8
+Serbia,Any tested list,300,222,78,74.0
+Serbia,Original list,289,218,71,75.4
+Serbia,Expanded entity list,288,217,71,75.3
+Serbia,Province-name variant,288,217,71,75.3
+Serbia,Early-body variant,300,222,78,74.0
+Zimbabwe,Any tested list,292,209,83,71.6
+Zimbabwe,Original list,278,208,70,74.8
+Zimbabwe,Expanded entity list,279,208,71,74.6
+Zimbabwe,Province-name variant,277,208,69,75.1
+Zimbabwe,Early-body variant,290,209,81,72.1
+All three countries,Any tested list,1016,778,238,76.6
+All three countries,Original list,978,766,212,78.3
+All three countries,Expanded entity list,979,766,213,78.2
+All three countries,Province-name variant,975,765,210,78.5
+All three countries,Early-body variant,1013,777,236,76.7

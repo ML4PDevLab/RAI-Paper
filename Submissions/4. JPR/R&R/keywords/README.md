@@ -1,0 +1,45 @@
+# Actor screening and attribution in the JPR revision
+
+## Appendix text for the 2024 keyword exercise
+
+In July 2024 one research assistant read the translated titles and article text of 1,016 items from the Philippines, Serbia and Zimbabwe. The team sought up to 20 items per country and earlier event category, including the residual category. The articles were published from January 2012 to June 2024. The coder judged whether the story reported a specific action involving China and another country. The instructions included withheld aid and some conduct by private Chinese nationals. A positive judgment therefore does not establish that the Chinese government directed an action or achieved a foreign-policy objective.
+
+| Country | Reviewed articles matching any tested list | Coded positive | Share |
+|---|---:|---:|---:|
+| Philippines | 424 | 347 | 81.8% |
+| Serbia | 300 | 222 | 74.0% |
+| Zimbabwe | 292 | 209 | 71.6% |
+| Total | 1,016 | 778 | 76.6% |
+
+Among articles retrieved by the original list, 766 of 978 received a positive judgment (78.3%). The corresponding numbers were 766 of 979 for the expanded entity list (78.2%), 765 of 975 for the province-name variant (78.5%), and 777 of 1,013 for the variant that also searched for generic China terms near the beginning of the body (76.7%). All four variants matched the same 975 articles. The sample contains no article missed by all four lists. Its country and category composition and the overlap between lists limit what these percentages establish about corpus-wide precision, missed coverage and relative dictionary performance.
+
+The Russian dictionary underwent a different check. The team compiled names from sanctions and other sources and retained candidate Russian names that appeared in a search of Serbian outlets during 2020–2024. Inspection of apparent Russian media references also identified ambiguous matches to Serbian place names. This work documented term occurrence and ambiguity. The 2024 exercise produced article-level judgments about Chinese activity only.
+
+**Sensitivity to the implementation of word boundaries.** We independently replayed the two matching expressions on the archived 1,016 Chinese audit texts, without changing the production pipeline. Using the generic title terms plus the entity terms as escaped by the archived counting script retrieved 704 articles, 600 of which the coder had marked positive. Interpreting the outer dictionary markers as boundaries around literal entity names added 279 articles. Of these, 168 were coded positive and 111 negative. Ten coded-positive and 23 coded-negative articles matched neither implementation. This demonstrates the practical trade-off on material that already carries human judgments. The screened, category-enriched 2024 sample cannot supply the number of missing articles or the size of changes to country-month estimates in the JPR release.
+
+## Evidence on Russian mentions and actor roles
+
+**Earlier human judgments.** A 2021 study used a preceding event classifier and keyword filter in eight countries. Its workbook records one binary human judgment for a China-or-Russia event. We reapplied the generic title screen from the November 2026 implementation, then grouped by exact translated title as in the original report and preserved disagreement among repeat-title records. Of 184 distinct titles containing the Russian terms, 169 had consistently positive pooled codes, 14 had consistently negative codes and one had conflicting codes. A positive code does not identify which actor acted. The study cannot supply Russian-actor precision for the JPR release. Its 2021 event-classification agreement also addresses a different model and coding round from the submitted ModernBERT test.
+
+**Evidence before submission.** Across the five sheets in the March 2026 coauthor surge audit, 841 distinct article IDs have a translated title and two cached actor flags. All 428 Russian flags, and all 418 Chinese flags, agree exactly with the corresponding generic-title substring search. Five records flagged both actors. A separate lexical check treated well-formed dictionary boundaries as word boundaries and searched the title and first 2,000 stored body characters. This found otherwise unflagged names in eight articles for Russia (including Sputnik, Moscow and Putin) and one for China (Beijing). The check retained 269 Russian and 433 Chinese entries and excluded two Chinese entries with malformed closing boundaries. These nine actor–article pairs are additional dictionary hits in articles already in at least one actor stream. Determining whether the added actor undertook the focal action requires reading the story. This selected archive provides pre-submission evidence for the title-driven behavior and leaves the number of missed articles across the full release unknown.
+
+**Direction of the action.** In February 2022 a Paraguayan article described how restrictions on Russia could affect Paraguay's meat exports. Its text identified the US, EU, Canada and UK as imposing the restrictions. The Russia stream assigned the sanctions category, and the coauthor checking the example accepted both its topic and location. The article thus provides evidence of attention in Paraguay to sanctions involving Russia. Counting it as a Russian sanction on Paraguay would reverse the direction of the action. [Article](https://www.lanacion.com.py/negocios_edicion_impresa/2022/02/28/paraguay-suspendera-exportaciones-de-carne-a-rusia-tras-las-sanciones/)
+
+**Independent human audit.** The blinded sample has 400 articles in each of four strata defined against the outlet country. They comprise no country detected, only foreign countries detected, only the outlet country detected and a combination of outlet and foreign countries. The frame includes local-outlet records with either actor's fresh screen hit and an available classifier result, including its residual class. It contains 1,032 Russian hits and 583 Chinese hits, of which 15 match both screens. Restricting to positive event classifications gives 577 Russian and 268 Chinese hits. Restricting further to the three strata admitted by the ordinary domestic map rule gives 413 and 182 respectively. These are sample denominators before human assessment. The as-distributed 1,600-row coding workbook contains no completed actor labels.
+
+Each actor requires three separate judgments: whether the story reports a concrete activity involving the actor, whether the actor undertakes that activity, and whether the outlet country is a counterpart in that action. Preserve both independent coding sheets. Use the common IDs to measure agreement per actor, then adjudicate disagreements while retaining uncertain or unreadable cases. Report stratum counts, the number reviewed, and uncertainty alongside the weighted summary. An article involving both actors supplies two potential judgments. A company affiliation or nationality alone does not establish state direction.
+
+## Reproducing the keyword checks
+
+Run from this directory. The historical China input is in the repository at `code/validation/keywords/sierra_articles_coded.csv`. The optional earlier-workbook input is `RAI_events_check_processed.xlsx` in the 2021 validation folder. Its SHA-256 digest is `e87786903b346611a2f72f378fe66511e60ec09a696a461ac2c7882118e3376b`. The Python scripts require Python 3 and, for Excel reads, openpyxl.
+
+```sh
+python3 historical_keyword_checks.py --earlier-workbook "/path/to/RAI_events_check_processed.xlsx" \
+  --surge-workbook "/path/to/surges.xlsx"
+python3 actor_audit.py --coding "/path/to/adjudicated.xlsx" \
+  --metadata "/path/to/analyst/sample_metadata.csv" --out "/path/to/actor_summary.csv"
+```
+
+The first command reproduces `china_keyword_checks.csv`, `china_implementation_check.csv`, `earlier_title_checks.csv` and `surge_flag_checks.csv`. Omitting the optional workbooks reproduces the two China tables. The March XLSX export used here had SHA-256 digest `6cd979353c9a374d7aafe292510b2e6210295e4634c7744b4ca2db6bcf4086ec`.
+
+The second command joins an eventual adjudicated sheet to the restricted investigator metadata by audit ID. It outputs counts for all screen hits, event-positive hits and event-positive hits admitted by the ordinary domestic map rule. The script reports the three outcomes separately, treats unreadable text as uncertain in its primary analysis, and leaves rates empty until all eligible records for the outcome have been reviewed. Ratios use the original geographic sampling weights. Estimates among assessable articles use a stratified Taylor linearization with finite population corrections and approximate normal intervals when there are at least five positives and five negatives. The final columns show how treating all uncertain cases as negative or positive changes the estimate. Country/language-specific comparisons and inter-rater agreement require the independent coding sheets and adequate denominators. Special allocation exceptions and regional or international outlets fall outside this analysis.
