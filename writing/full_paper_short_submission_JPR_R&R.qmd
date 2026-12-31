@@ -1,7 +1,7 @@
 ---
 title: "Foreign Influence by Authoritarian Governments: Introducing New Data and Evidence"
 # subtitle: Explore the data using our [Shiny apps](https://web.sas.upenn.edu/mlp-devlab/rai/) 
-abstract: Policymakers are increasingly concerned about the revival of superpower conflict, which is particularly evident in Russia’s and China’s intensifying efforts to influence less powerful nations. To date, the absence of quantitative data has limited systematic investigation of this resurgence of authoritarian influence activity. We introduce a new country-month dataset tracking reports of Russian and Chinese influence across 66 countries from 2012 through August 2025. We construct the data using supervised text classification, actor keywords and geographic parsing applied to an original corpus of over 120 million articles from domestic, regional and international news sources. We use these data to describe temporal and cross-national trends in influence activity. As a test case, we examine Russian activity prior to the invasion of Ukraine, documenting a dramatic and previously undetected surge in diplomacy and hard power reporting across countries. These findings demonstrate the dataset’s value for both theory testing and foreign policy analysis.
+abstract: How did news coverage of Russian and Chinese foreign influence change in the years surrounding Russia’s full-scale invasion of Ukraine? Existing data on aid and investment offer limited information about the timing of diplomatic, military and other forms of engagement. We introduce the Resurgent Authoritarian Influence dataset, which tracks monthly coverage of 21 categories of activity across 66 countries from January 2012 through August 2025. We combine supervised text classification, actor keywords and geographic parsing to analyze more than 120 million articles from domestic, regional and international news outlets. Our measure records how often newspapers cover a topic in connection with Russia or China. Several articles may describe one event, and the country mentioned may be the recipient of an action. We examine these distinctions through article reviews, checks on geographic assignment and comparisons with documented changes in diplomatic recognition and security partnerships. In the six months preceding the invasion, we detect increases in coverage of Russian diplomacy in nine countries and hard power in ten. Both counts exceed the corresponding averages for the preceding nineteen six-month periods. The data allow researchers to compare which forms of engagement attract attention across countries and to identify shifts in coverage for closer investigation of the underlying events.
 # ORIGINAL ABSTRACT: Policymakers are increasingly concerned about the revival of superpower conflict. Increased competition among great powers has been especially evident in the exercise of foreign influence, where Russia and China have increased their efforts to influence less powerful nations. To date, the absence of quantitative data has limited systematic investigation of this resurgence of authoritarian influence activity. We introduce a new, country-month dataset tracking reports of influence by Russia and China in 66 aid-receiving low- and middle-income countries from 2012 through August 2025. We construct the data by applying large language models (LLMs) to an original corpus of more than 120 million news articles sourced from high-quality, domestic news sources and use it to describe trends in influence activity over time and across countries. Finally, as a test case, use the data to examine Russian influence activity in the months before the invasion of Ukraine. We document a dramatic, previously undetected, pre-invasion surge in diplomacy and hard power reporting across many countries. In doing so, we show that this data is useful for both theory testing and foreign policy decision-making.
 # thanks: This study was funded by the United States Agency for International Development (USAID) Bureau for Democracy, Human Rights, and Governance. We would like to thank many partners in the NGO and policy world who have helped in the development of this work, including Laura McKechnie, Dan Spealman, Asta Zinbo, Daniel Sabet, Erin McCarthy, and David Jacobstein. We also thank several researchers who were instrumental in the origins of this project, including Scott de Marchi, Spencer Dorsey, and Clara Suong, and a number of others who made critical contributions along the way, including Rethis Togbedji Gansey, Jitender Swami, Mahda Soltani, Andreas Beger, Tim McDade, Akanksha Bhattacharyya, and Joan Timoneda.
 date: today 
@@ -184,6 +184,8 @@ num_countries = length(unique(rai$country))
 
 {{< pagebreak >}}
 
+**Keywords**  Foreign influence, news coverage, Russia, China, political text analysis
+
 ## Introduction
 
 The last 15 years have seen Russia and China become both more autocratic
@@ -206,41 +208,9 @@ This creates a measurement gap in the contexts that matter most.
 
 In this paper, we introduce the *Resurgent Authoritarian Influence
 (RAI)* dataset. *RAI* tracks monthly reporting across 21 influence
-categories in `r num_countries` foreign aid-receiving
-countries from 2012 through August 2025. We focus on foreign aid-receiving
-countries because these are settings where influence efforts are often
-prominent. To build the data, we apply a fine-tuned
-transformer-based language model to a corpus of more than 120 million
-news articles published by over 350 high-quality media outlets, most of
-them domestic, in 40 languages. The result is a high-frequency measure
-of *reported* influence activity by tool and country. Several reports can describe a single event. We compare changes in coverage with documented episodes and examine how errors in category, actor and country assignment affect interpretation.
+categories in `r num_countries` countries from January 2012 through August 2025. The sample grew out of a news collection focused on aid recipients. It does not represent all aid recipients or all countries. We apply a fine-tuned transformer to more than 120 million news articles published by over 350 outlets, most of them domestic, in 40 languages. We compare changes in coverage with documented episodes and examine how category, actor and country assignments affect interpretation.
 
-We proceed in four parts. First, we briefly review extant work on Russian and Chinese foreign influence and outline the strengths and limitations of existing data on the topic. Second, we introduce *RAI* and its
-underlying *High-Quality Media from Aid Receiving Countries (HQMARC)*
-corpus, document our pipeline, and report on several validation exercises. Third, we
-describe how Russia and China vary their influence tools across space
-and time. Fourth, we provide a use case that examines Russian
-influence activity in the months before the invasion of Ukraine. Using
-change-point analysis, AI-assisted qualitative case studies, and
-regression we document a substantial, previously undetected, pre-invasion
-surge in diplomacy and hard power reporting across many countries. We
-also demonstrate that pre-invasion surges in Russian activity were
-concentrated in the countries and influence tools that are consistent with extant arguments
-in international relations theory.
-
-In doing so, we show that *RAI* is a valuable resource for researchers
-and policymakers alike. For researchers, our data provides a complement
-to existing data on Chinese financial and diplomatic activities
-[@goodman2024aiddata; @custer2021tracking], enables description of how
-shifts in influence strategies unfold over months and countries, and
-allows tests of how influence tools substitute for or complement one
-another across major geopolitical shocks. For policymakers, it provides
-a transparent, updateable gauge of how influence is reported in
-target-countries and provides hard data to inform policy responses to
-the foreign influence of Russia and China. Throughout, we emphasize that
-*RAI* measures *reporting* on influence activity—not verified
-actions—and is best interpreted as a high-frequency, multidimensional indicator of
-RAI salience.
+We use these data to study changes in reporting before Russia’s full-scale invasion of Ukraine. Diplomacy and Hard Power coverage increased in an unusually large number of countries in the preceding six months. We examine how this pattern relates to political alignment and trade. The data complement existing accounts of Chinese finance and diplomacy [@goodman2024aiddata; @custer2021tracking] by showing how the mix of reported activities changes from month to month. Multiple outlets may cover one action, so the frequency of coverage cannot establish how many actions occurred.
 
 <!-- We speculate that this behavior was a strategy to bolster diplomatic and military ties with receptive countries and mitigate blowback that would follow from their military aggression. In doing so, we provide one of the first quantitative investigations of an empirical claim driving high-level decision-making in foreign policy and international advocacy. -->
 
@@ -248,7 +218,7 @@ RAI salience.
 
 Over the past 20 years, Russia and China have increasingly asserted
 themselves on the global stage, challenging the liberal international
-order and and seeking to reshape global dynamics in their favor.
+order and seeking to reshape global dynamics in their favor
 [@sanger2024new; @fukuyama2015end]. Russia's invasions of Georgia and
 Ukraine and its annexation of Crimea signal a willingness to redraw
 borders by force. China has pursued assertive policies in the South
@@ -288,23 +258,7 @@ the EU launched its €300 billion Global Gateway infrastructure scheme as
 a rival to China's BRI.
 
 Despite this policy attention, quantitative data on authoritarian
-influence remains sparse. The most comprehensive existing data comes
-from AidData, which covers China's foreign aid and state financing to
-low- and middle-income countries from 2000–2017 and annual diplomatic
-events in some Asian countries [@goodman2024aiddata;
-@custer2021tracking]. This work has yielded valuable findings: Chinese
-aid and investment reduce conflict [@gehring2019china;
-@strange2017tracking], increase economic growth [@dreher2021aid;
-@knutsen2020political] and repression [@gehring2019china;
-@kishi2017chinese], decrease membership in trade unions
-[@isaksson2018chinese] and citizen support for democracy
-[@gehring2019china], and increase public support for China
-[@dreher2024aid].\footnote{This last finding does not hold for respondents closest to the aid projects [@blair2022foreign].}
-But AidData covers only Chinese influence, is updated sporadically, and
-focuses on a limited range of tools. Research has consequently been
-confined largely to economic influence, leaving diplomacy, hard power, soft
-power, and domestic interference comparatively understudied
-[@nye2023rise; @kurlantzick2007charm; @kinne2018defense].
+influence remains sparse. Studies using AidData have examined Chinese official finance and diplomatic engagement [@goodman2024aiddata; @custer2021tracking]. Related research links Chinese finance to conflict [@gehring2019china; @strange2017tracking], growth [@dreher2021aid; @knutsen2020political], repression [@kishi2017chinese], trade union participation [@isaksson2018chinese] and public attitudes toward China [@dreher2024aid; @blair2022foreign]. Comparing the timing of economic, diplomatic and military engagement by both actors requires observations at a common temporal and geographic scale.
 
 *RAI* addresses these gaps. It covers both Russia and China and spans 21
 influence activities. Our approach provides unique, high-frequency data
@@ -347,7 +301,7 @@ the ability of Russia and China to effectively manage their influence
 operations. 
 
 Below we describe the RAI dataset. By tracking a broad set of tools at
-high frequency, the data enables new work on when and how states seek
+high frequency, the data enable new work on when and how states seek
 cooperation or control [@kinne2013network; @lake1996anarchy], how
 influence tools substitute for or complement one another [@ku2022dark;
 @putnam1988diplomacy], and how influence strategies respond to
@@ -369,13 +323,11 @@ median_domestic_domains <- median(lengths(domestic_domains))
 ```
 
 *RAI* tracks *reporting* on 21 influence categories associated with
-Russian and Chinese foreign influence. Each category captures reporting
-on actions by a government or state-linked actor intended to shape
-another country’s domestic or foreign policy. We developed the categories by reviewing prior research and consulting with civil-society and policy
+Russian and Chinese foreign influence. The categories describe activities through which a government or state-linked actor might seek to shape another country’s policies. A category label alone establishes neither intent nor direction. We developed the categories by reviewing prior research and consulting with civil-society and policy
 partners. We group the 21 categories into six broader themes and
 construct theme indices by summing category-level reporting intensities.
 Table 1 lists the themes, definitions, and
-categories.\footnote{See Supplementary Materials *Category Definitions* for category-level definitions.}  
+categories.\footnote{See \emph{Category Definitions} in the supplement.}
 
 ```{=latex}
 \begin{table}[!htbp]
@@ -419,17 +371,11 @@ normalizing by total article volume, presenting both absolute levels and
 relative shares, and grounding analysis in within-country changes over
 time. The dataset covers `r num_countries` countries from January 2012 through August 2025. It supports comparisons within the observed sample. Its geographic coverage should be considered when generalizing to other countries.
 
-To collect reporting on RAI, we built the
-*HQMARC* corpus, covering `r num_countries` countries from 2012 through
-August 2025. *HQMARC* includes more than 120 million articles from 16
-international outlets and 12 regional outlets. The source roster identifies `r n_domestic_domains` distinct domestic domains, with a median of `r median_domestic_domains` per country. Seven Mexican outlets supplied category-positive reporting in 157 of 164 months. The supplement documents these contributions and the limits of the available outlet-level totals. Domestic outlets can cover developments that receive little attention in international news.
+The *High-Quality Media from Aid Receiving Countries* (*HQMARC*) corpus includes more than 120 million articles from domestic sources, 16 international outlets and 12 regional outlets. The source roster identifies `r n_domestic_domains` distinct domestic domains, with a median of `r median_domestic_domains` per country. Seven Mexican outlets supplied category-positive reporting in 157 of 164 months. The supplement documents their contributions and the limits of the available outlet totals.
 
 We identify domestic sources using university library guides, Reporters
 Sans Frontieres profiles, and partner recommendations. We include
-both independent and state-affiliated sources, aiming for at least 50%
-independent coverage per country; where this is not achievable, we apply
-weighting to reduce the influence of heavily state-aligned ecosystems
-(see Supplementary Materials *Source Weighting*).
+both independent and state-affiliated sources, aiming for at least half of coverage from independent outlets. The supplement describes outlet coding and the distinction between source selection and weighting.
 
 Rather than using generic crawlers or pre-canned scraping tools, we
 build custom scrapers and parsers to capture each outlet's complete
@@ -441,12 +387,7 @@ alternatives
 [@ml4p2024tracking].\footnote{Depending on website architecture, we obtain news articles by scraping sitemaps, newspaper archives, or by simulating infinite scrolling using Selenium. The collection pipeline checks URLs and compares titles within an outlet. Exact-title matching can retain whitespace variants. Each surviving publication contributes separately, including follow-up reports and wire stories republished by other outlets. We do not cluster stories by event or match syndicated translations across languages. We update these scrapers on a quarterly basis to maintain accuracy and comprehensiveness.} We overwhelmingly rely on open-access content.
 <!--  -->
 
-To accommodate a large volume of articles in diverse languages, we
-translate articles into English and then extract locations and influence categories from the translated text. Given the well-documented biases in English-language news sources
-[@baum2015] even on relatively uncontroversial topics like natural
-disasters [@brimicombe2022], we include non-English newspapers in our
-corpus.\footnote{We use neural machine translations (NMT) through Hugging Face or OpenNMT to translate into English. We test the efficacy of all translation models by extracting sample text and running the text through all available translation models on the Hugging Face open database. We then assess whether the translations are sufficient to identify the main influence category being reported on. If they are not, we compare the performances with those of our other APIs and choose the one that yields the optimal sentence-to-sentence translations with sufficient human readability.} See Supplementary Materials *Languages in HQMARC* for a list of
-languages by country.
+Coverage in English-language sources can be selective [@baum2015; @brimicombe2022]. We process English originals directly and translate other articles into English before classification and location extraction.\footnote{We use neural machine translation through Hugging Face or OpenNMT. We inspect sample translations for readability and whether the reported activity can be identified. The language comparisons below assess category classification, not translation accuracy.} The supplement lists languages by country.
 
 We fine-tuned ModernBERT-large to assign one of 21 substantive categories
 or a residual label. A single forward pass scores every category. A fixed
@@ -642,19 +583,13 @@ ggplot(dat, aes(x = date, y =  rai_idx_dip)) +
   geom_vline(aes(xintercept = as.Date("2019-09-01")), linetype = "dashed", color = "red", data = dat[dat$country == "Solomon Islands", ])
 ```
 
-These cases illustrate recent, high-profile efforts by Russia and China to exert influence over low- and
-middle-income countries and show how RAI captures them. Our second validation effort
-examines less prominent increases in reporting. The authors reviewed articles from selected country–category surges and assessed whether the increase remained after accounting for articles assigned to the wrong category or country.\footnote{For example, we detect a surge in Chinese foreign investment in Ghana in July of 2017. That surge was identified on the basis of 14 individual articles. In reading those articles, we find that all were properly geoparsed and that 10 were correctly classified as being about Chinese investments (in bauxite), while four were better classified as bearing on corruption related to Chinese investments in Ghana. The 10 successfully classified articles qualify as a surge according to our surge detection algorithm, so we assess this as a correctly identified surge.} The authors’ final assessment retained 76 of 86 surges (88%) after applying a minimum of three articles. This proportion describes the retained surge sample. The 10 false positives suggest two classes of limitations inherent in our work. First, in countries with low news volumes in the *HQMARC* corpus (for instance, Tanzania and Cameroon) our country-specific approach to surge detection is more likely to flag months with a small number of RAI articles; these low-volume surges are inherently more sensitive to even a small number of article misclassifications. Unfortunately, despite our best efforts to identify scrapable sources, we cannot increase the volume of media output in low volume countries. Second, in a few cases geoparsing mistakes result in falsely identifying surges. Geoparsing is inherently challenging since articles published in one country are often about events in another country. Individual articles in Armenia, for instance, might have bylines from the capital city of Yerevan but be about arms transfers to Azerbaijan rather than to Armenia.\footnote{This example accounts for one of our surge 'misses'.} The review illustrates how a change in reporting can survive some article errors and how a small number of errors can produce an apparent surge. See Supplementary Materials *Surge Validation* for further details.
+Our second exercise compares selected surges with the articles behind them. The authors’ final review retained 76 of 86 surges (88%) after checking category and location assignments and requiring at least three articles. For example, a July 2017 surge in Chinese investment coverage in Ghana survived even after four of fourteen articles were reassigned to corruption. In contrast, a Yerevan dateline led reports of arms transfers to Azerbaijan to be counted for Armenia. A few errors can produce an apparent surge where news volume is low. The 76/86 proportion concerns selected surges. The supplement distinguishes those decisions from individual article judgments.
 
 ## Describing Authoritarian Influence Using RAI Data
 
 We describe reporting from January 2012 through August 2025. For the dominant-theme maps, we divide the period before Russia’s full-scale invasion of Ukraine into 2012–2016 and 2017–2021 to show earlier changes in the mix of coverage. The relative Russia-share maps compare 2012–2021 with January 2022–August 2025.
 
-Throughout, aggregation from the monthly level to period averages is
-performed *after* normalization, treating each country-month equally.
-This ensures that shifts across periods reflect broad-based trends
-rather than a few high-activity months, and hedges against isolated
-misclassification errors. The supplement compares this approach with weighting by publication volume. The leading theme agrees in 361 of 396 country–actor–period comparisons.
+We calculate country-period means from monthly rates, so an increase in overall news volume does not give a month more weight. When we weight months by publication volume instead, the leading theme agrees in 361 of 396 country–actor–period comparisons (see supplement).
 
 ```{r}
 #| echo: false
@@ -703,21 +638,9 @@ rd3 = paste0(round(dip_av[dip_av$influencer == "Russia" & dip_av$period == "2022
 
 ```
 
-We begin by using the six themes in Table 1 to describe
-the most frequently reported-on tools used by Russia and China.
-Specifically, we calculate the most frequently reported-on theme for
-each country-period. @fig-map_dominant-theme shows China and Russia for each of the three periods. Economic Power led Chinese coverage in 52, 47 and 41 of the 66 countries, respectively. Diplomacy led in 6, 18 and 22. When pooling across countries at the monthly level,
-Diplomacy’s share of reported Chinese influence rises from `r cd1`
-(2012–2016) to `r cd2` (2017–2021) to `r cd3` (2022–2025), suggesting a
-gradual rebalancing rather than a wholesale shift away from economic
-tools.
+@fig-map_dominant-theme shows the leading theme in each country. Economic Power led Chinese coverage in 52, 47 and 41 countries across the three periods, while Diplomacy led in 6, 18 and 22. For Russia, Hard Power led in 34, 26 and 27 countries and Diplomacy in 14, 25 and 31.
 
-For Russia, Hard Power led in 34, 26 and 27 countries across the three periods. Diplomacy led in 14, 25 and 31. Pooling across countries, the Diplomacy share increases from
-`r rd1` (2012–2016) to `r rd2` (2017–2021) to `r rd3` (2022–2025), while
-Hard Power shows a marked rise around the invasion period. These
-descriptive patterns are consistent with a shift toward more coercive
-tools in the 2022–2025 period, though they remain measures of reporting
-rather than direct counts of actions.
+The number of countries where a theme leads and its overall share can move in different directions. For each actor, we sum the country rates for each theme each month, divide by the sum across themes and average the monthly shares within each period. Diplomacy’s share of Chinese reporting rose from `r cd1` to `r cd2` to `r cd3`. Its share of Russian reporting rose from `r rd1` to `r rd2`, then fell to `r rd3`, even as Diplomacy became the leading theme in more countries.
 
 ```{r, fig.width=7, fig.height=5}
 #| echo: false
@@ -824,11 +747,7 @@ provides face validity for *RAI*, while also underscoring the importance
 of cautious interpretation: salience in international discourse can
 still shape local reporting, even when coverage is dominated by domestic outlets.
 
-In summary, the descriptive patterns suggest a rising emphasis on
-Diplomacy in reported influence activity for both Russia and China,
-alongside a post-2022 rise in Russian Hard Power. Economic
-Power remains central for China, though its relative prominence
-fluctuates.
+The maps describe the composition of coverage. To assess changes in its volume, we also compare reporting rates over time.
 
 <!-- campaign in the wake of the Ukraine invasion [@mcglynn2023russia].  -->
 
@@ -912,7 +831,7 @@ The country-level comparison shows particularly large increases in reporting on 
 
 ## Use Case: Testing Expectations of Russian Influence Activity
 
-Here we provide a use case of the RAI data by focusing on Russian foreign activity in the lead up to its invasion of Ukraine in February 2022. The use case exploits the distinctive, high-frequency nature and  multiple dimensions of RAI activity to provide distinctive insights into Russia's attempt to craft support for the invasion. While we do not provide a test of an original theoretical argument, we do show that it increased activity in ways and in countries that are analytically coherent.  
+Before the February 2022 invasion of Ukraine, did reporting on Russian diplomacy, military ties and economic engagement increase in an unusual number of countries? The timing of coverage can help locate episodes worth examining. It cannot by itself identify Russia’s motives.
 
 By fall 2021, U.S. intelligence suggests Putin had decided to invade Ukraine [@sanger2024new pp. 237-240]. In response, the U.S. attempted to convince European allies that this violation of international law was imminent. We argue that Russia likely used this window of opportunity to engage in strategic behavior designed to mitigate international backlash. Knowing that many aid-receiving countries would be pressured by the U.S. and its allies to isolate Russia, we expect that Russia increased foreign influence operations to strengthen their diplomatic, military, and economic ties with those countries in the months before the invasion. 
 
@@ -1164,7 +1083,7 @@ distant partners that would otherwise be highly likely to participate in
 international isolation of the aggressor. Similarly, influencing
 countries might seek to reinforce their ties with countries that have
 partnerships or ideological similarity to a mutual third partner. These
-\`\`friends of friends'' may be more likely to cooperate with
+“friends of friends” may be more likely to cooperate with
 competitors than direct friends, but still be easier to persuade than
 ideologically distant countries [@kinne2018defense].
 
@@ -1228,25 +1147,22 @@ countries. See Supplementary Materials *Operationalizing Economic
 Dependence* for a detailed discussion and figures describing how these
 categories are defined.
 
-For each theme, the dependent variable equals one if an archived change-point summary for the country was coded as substantive, and zero otherwise. The regression includes August 2021 through January 2022 and February 2022 records flagged as preceding the invasion. This definition uses the human reading of the GPT summaries. We estimate linear probability models with the covariates described above. For each of the three focal *RAI*
+For each theme, the dependent variable equals one if an archived change-point summary for the country was coded as substantive, and zero otherwise. Zero includes countries with no qualifying summary as well as those with a negative assessment. The regression includes August 2021 through January 2022 and February 2022 records flagged as preceding the invasion. This definition uses the human reading of the GPT summaries. We estimate linear probability models with the covariates described above. For each of the three focal *RAI*
 themes (Diplomacy, Hard Power, and Economic Power), we run one model
 with all independent variables excluding UN Ideal Point Distance (UNIPD)
 to China and one model including only UNIPD to China. We run separate
-models to avoid collinearity between UNIPD partners. Table~\ref{tab:strategic} presents
-the
-results.\footnote{Our sample includes `r n_strategic` of the `r num_countries` countries in the *RAI* data. The specifications with trade covariates use 51 countries because South Sudan lacks the exporter indicator.}
+models to avoid collinearity between UNIPD partners. Table \ref{tab:strategic} presents the results.\footnote{Our sample includes `r n_strategic` of the `r num_countries` countries in the \emph{RAI} data. The specifications with trade covariates use 51 countries because South Sudan lacks the exporter indicator.}
 
-The Diplomacy coefficients keep their signs under every single-country omission. Excluding Mexico changes the Western-distance estimate from −0.229 to −0.227 and the China-distance estimate from 0.324 to 0.325. The supplement reports how inference varies when other countries are omitted. The clearest ideological pattern appears in Diplomacy. A one-unit
+The two Diplomacy coefficients on distance from the West and China retain their signs under every single-country omission. The corresponding p-values reach or exceed .05 in 16 of 51 and 4 of 52 refits, respectively. Excluding Mexico changes the Western-distance estimate from −0.229 to −0.227 and the China-distance estimate from 0.324 to 0.325. The supplement reports how inference varies when other countries are omitted. The clearest ideological pattern appears in Diplomacy. A one-unit
 increase in ideological distance from the Western powers
 ($range = 0.5$–$3.8$) is associated with about a 0.23 decrease in the
-probability of a Diplomacy change-point, while a one-unit increase in
+probability of a substantive Diplomacy code, while a one-unit increase in
 distance from China ($range = 0.08$–$3.1$) is associated with about a
 0.32 increase. For Hard Power and Economic Power, ideological distance
 shows no consistent association; the only marginal pattern is a negative
 coefficient on distance to Russia in the Hard Power model.
 
-Turning to economic factors, the Importer and Exporter indicators are
-not statistically distinguishable from zero across models. Taken
+Turning to economic factors, the estimated coefficients for Importer and Exporter are not statistically distinguishable from zero in these models. Taken
 together, the results point to modest evidence of ideological targeting
 in Diplomacy, but limited evidence that trade dependence systematically
 shaped Hard Power or Economic Power targeting in this specification.
@@ -1255,54 +1171,26 @@ shaped Hard Power or Economic Power targeting in this specification.
 \begin{table}[!ht]
 \centering
 \small
-\caption{Probability of a substantive pre-invasion increase in reporting on Russia, by theme.}\label{tab:strategic}
+\caption{Probability of a substantive code in the historical pre-invasion review, by theme.}\label{tab:strategic}
 \input{figures/tp_full.tex}
+\par\smallskip{\footnotesize Conventional standard errors in parentheses. $+\,p < .10$, $*\,p < .05$.}
 \end{table}
 ```
 
-Taken together, these findings suggest that Russian pre-invasion
-diplomacy focused on countries closer to Western powers and relatively
-distant from China, while evidence for systematic targeting based on
-trade dependence or for Hard Power and Economic Power tools is weaker in
-this specification.
-
-Our findings have several implications. These patterns may suggest
-strategic behaviors that precede offensive actions likely to prompt
-international blowback, such as a Chinese invasion of Taiwan. While U.S.
-intelligence agencies were able to intercept Russian communications that
-clearly indicated an imminent invasion, this may not be the case for
-future conflicts. In such situations, an ability to quickly detect early
-indicators of an invasion could be valuable. Future research should
-consider whether similar behavior is apparent in advance of other
-episodes where a major power expected competitors to push for their
-isolation. Future research should also investigate whether pre-emptive
-influence operations paid-off by dissuading targeted countries from
-engaging in public criticism of Russia, reducing compliance with
-sanctions, or reducing support for condemnations in international
-forums.
+These associations concern a historical set of reviewed cases. The trade measures include years after the invasion and the summaries cover selected reporting, so the estimates cannot establish how Russia selected partners. A separate test could examine whether subsequent voting or sanctions decisions differed following increases in diplomatic coverage.
 
 ## Discussion
 
 The *Resurgent Authoritarian Influence (RAI)* dataset provides a
 multi-dimensional, high-frequency measure of reported foreign influence
-by Russia and China in aid-receiving countries. *RAI* complements
+associated with Russia and China in the countries covered by our news corpus. *RAI* complements
 existing resources by extending coverage beyond aid and investment to
 include diplomacy, hard power, domestic interference, and soft
 power—dimensions often theorized but rarely measured together. This
 breadth is a core contribution, even as it comes with narrower
 geographic scope relative to datasets like AidData.
 
-Descriptively, the data show how Russia's reporting profile shifts
-toward Diplomacy and Hard Power after 2022, while China's remains
-anchored in Economic Power with a gradual rise in Diplomacy. We present
-both relative shares and absolute levels to avoid misleading
-compositional inferences. For the pre-invasion period, change-points
-cluster in Diplomacy and Hard Power; Economic Power shows weaker
-evidence; and the Soft Power and Domestic Interference estimates fall short of the 5% threshold. We find suggestive
-evidence that Russia's pre-invasion diplomatic outreach was more likely
-in countries aligned with Western powers, while Hard Power and Economic
-Power targeting shows weaker links to economic dependence. These findings
-illustrate how a multi-dimensional measure can reveal not just how much influence is reported, but which tools appear to be emphasized and where.
+Diplomacy led coverage in more countries for both actors over time. Its share of Russian coverage nevertheless fell in the final period. In the six months before the invasion, the number of countries with shifts in reporting rose most clearly for Diplomacy and Hard Power. In the historical review, substantive Diplomacy codes were more common among countries closer to Western powers in UN voting. The estimated association varies in precision when we omit individual countries. We find little evidence of a consistent relationship with trade dependence.
 
 The data have important limitations. First, *RAI* is media-based and reflects
 salience in local reporting rather than verified action counts. Second, media
@@ -1322,6 +1210,10 @@ updates and expansion to additional actors and categories as the
 geopolitical landscape evolves.
 
 <!-- The *RAI* dataset presents a valuable and timely resource for both academic researchers and policymakers. For researchers, this dataset offers a unique opportunity to study the dynamics of global power politics, enabling a deeper understanding of how Russia and China employ different tools. By uncovering patterns, trends, and correlations in their influence efforts, scholars will be able to make inferences about the underlying motives, mechanisms, and consequences of influence operations. Furthermore, this dataset can aid policymakers in crafting diplomatic and strategic approaches that align with ever-changing geopolitical realities, enhancing the ability to anticipate or mitigate the influence exerted by these countries. Thus, this dataset stands as a powerful tool for both academic research and effective policy formulation in an increasingly complex international arena. -->
+
+## Use of AI {.unnumbered}
+
+We used machine translation and a supervised encoder in data production. A project coder assessed GPT-4 summaries of selected coverage. In preparing the revision, we used an OpenAI coding assistant to draft and edit text, write and check analysis code and examine possible classification errors. We excluded exploratory assistant judgments from human validation results. We also used Claude Sonnet 4.6 for copyediting.
 
 ## References {.unnumbered}
 

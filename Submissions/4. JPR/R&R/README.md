@@ -1,5 +1,7 @@
 # JPR revision materials
 
+[Manuscript reader](../../../writing/reader/manuscript.md) · [Supplement reader](../../../writing/reader/supplement.md)
+
 [Current manuscript](../../../writing/full_paper_short_submission_JPR_R-R.pdf) · [Current supplement](../../../writing/appendix_short.pdf) · [Original manuscript](../full_paper_short_submission_jpr.pdf) · [Original supplement](../appendix_short.pdf)
 
 | Question | Evidence | Scope |

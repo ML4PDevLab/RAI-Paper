@@ -5,6 +5,10 @@ The Resurgent Authoritarian Influence (RAI) dataset measures news coverage assoc
 
 ## Current JPR revision
 
+**[Read the manuscript on GitHub](writing/reader/manuscript.md)** · **[Read the supplement on GitHub](writing/reader/supplement.md)**
+
+These readers display each page as an image with a linked contents list. Use the PDFs below to search, copy text or print. This is the full working draft for coauthor review.
+
 | Document | Preview | Download | Edit |
 | --- | --- | --- | --- |
 | Manuscript | [View PDF](writing/full_paper_short_submission_JPR_R-R.pdf) | [Full paper](https://raw.githubusercontent.com/ML4PDevLab/RAI-Paper/main/writing/full_paper_short_submission_JPR_R-R.pdf) | [Quarto source](writing/full_paper_short_submission_JPR_R%26R.qmd) |

@@ -417,17 +417,7 @@ We drew 400 articles per location group for blinded human review, including the 
 
 ## Assessing Outlet Independence
 
-MLP collects extensive news data from various national news sources across countries. Bias is checked for all our sources at a three-month frequency due to:
-
-- **Frequent changes** in coverage of sources.
-- **Changes in ownership** of sources.
-
-When we forecast, tracking our accuracy is essential for reporting purposes. Weighting helps enhance the accuracy of MLP civic space forecasting. The bias check exercise assists in assigning weights during the forecasting stage of the MLP pipeline. This is achieved by evaluating the level of independence of all media sources for a country and their respective volumes. If the majority of articles for a country originate from independent sources, no weighting is required.
-
-### Task
-
-- **Assess** and **report** the bias of the media sources we are currently scraping.
-- **Formulate** a standardized and formal process to assess bias.
+The project’s outlet review guide distinguishes political orientation, editorial independence and government ownership. These characteristics may change with ownership or editorial control. The guide calls for quarterly reassessment. It describes the intended review procedure and does not establish that every source has a complete quarterly coding history.
 
 ### Bias Categories and Coding Guide
 
@@ -470,7 +460,9 @@ Indicate if the source is partially or completely owned by the country's governm
 
 ## Source Weighting
 
-The weighting process adjusts article counts from state-owned and independent sources when aggregating civic space data at the country-month level. In countries where more than 50% of articles come from state-owned sources, the code increases the influence of independent sources by applying a weight based on the ratio of state-owned to independent articles. This ensures that independent media retains influence when state-owned coverage dominates. The weighting is recalculated each month, meaning that the balance of influence can shift over time depending on the mix of articles from state-owned and independent sources in any given month. We impose equal weighting on independent and non-independent sources by multiplying the count of articles for each *RAI* category by a weight calculated by subtracting the number of articles from non-independent sources from the result of dividing the number of non-independent articles by 0.5 and dividing this value by the number of articles from independent sources for each month. Weighting is currently applied to India, Malaysia, Sri Lanka, Angola, DR Congo, Belarus, Philippines, Paraguay, Zambia, and Zimbabwe. 
+The available RAI counting code sums category counts across eligible outlets, then divides by the total eligible news volume for that country-month. An outlet publishing more articles therefore contributes more observations. The code does not apply a multiplier for editorial independence or ownership. The separate source-balancing procedure described for civic-space forecasting cannot establish that such an adjustment was made to these data. Selecting outlets with different editorial positions can broaden coverage, but it does not guarantee equal representation in a given month.
+
+The period and cross-country comparisons below address a different choice. They compare giving the same weight to each monthly rate or each country with pooling articles before normalization. Neither calculation adjusts for political orientation.
 
 ## Surge Validation
 
@@ -1137,7 +1129,7 @@ dominant_theme_map(read_rai(), normalize_map_country, pool_articles = TRUE)
 ## Increased Russian Activity Figures with Alternative Aggregation 
 
 
-We pool articles across countries before normalization, giving more weight to countries with larger monthly news volumes. Both monthly level plots use the same 65-country comparison sample, excluding Timor-Leste, and omit the final three months of the panel.
+We pool articles across countries before normalization, giving more weight to countries with larger monthly news volumes. For comparability with the earlier analysis, both monthly level plots retain its 65-country sample, which excludes Timor-Leste, and end in May 2025. The full panel covers 66 countries through August 2025.
 
 ```{r, fig.width=9,fig.height=7}
 #| echo: false
@@ -1848,6 +1840,8 @@ rc3 = cor(
 rc_list = lapply(c(rc1, rc2, rc3), round, digits = 2)
 rm(rc1, rc2, rc3, dfp_c_share_rc)
 ```
+
+\clearpage
 
 ## Absolute and Country-Level Change in Influence Activity
 
