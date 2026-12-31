@@ -1,43 +1,27 @@
-# rai-activity-intro
+# Foreign Influence by Authoritarian Governments
+### Introducing New Data and Evidence
 
-This repo contains the replication data and files for *Foreign Influence by Authoritarian Governments: Introducing New Data and Evidence*. 
+The Resurgent Authoritarian Influence (RAI) dataset measures news coverage associated with China and Russia across 66 countries, January 2012 through August 2025. Several stories can describe the same action. A story can also mention an actor as the recipient of an action.
 
-## Writing
+## Current JPR revision
 
-- The `writing/full_paper.qmd` document contains the manuscript and the bulk of the analysis. The `writing/appendix.qmd` document contains the Supplementary Materials. 
-- The `writing/output` subfolder contains output (tables, figures, and data) from R code in the `writing/full_paper.qmd` document.
-- The `writing/mermaid_output.qmd` write-out a png that visualizes the data production pipeline. Note: this relies on webshot and ghostscript, so may not run on all machines.
+| Document | Preview | Download | Edit |
+| --- | --- | --- | --- |
+| Manuscript | [View PDF](writing/full_paper_short_submission_JPR_R-R.pdf) | [Full paper](https://raw.githubusercontent.com/ML4PDevLab/RAI-Paper/main/writing/full_paper_short_submission_JPR_R-R.pdf) | [Quarto source](writing/full_paper_short_submission_JPR_R%26R.qmd) |
+| Supplement | [View PDF](writing/appendix_short.pdf) | [Full supplement](https://raw.githubusercontent.com/ML4PDevLab/RAI-Paper/main/writing/appendix_short.pdf) | [Quarto source](writing/appendix_short.qmd) |
 
-## Updating Data
+[Methods and validation checks](Submissions/4.%20JPR/R%26R/README.md) · [Data](data/rai_latest.csv) · [Variable definitions](data/rai_vars.csv) · [Writing guide](writing/README.md)
 
-- Run `code/refresh_rai_from_mlp_intro.R` to build `writing/output/rai_latest.csv` from the `mlp-data-intro` pipeline output and copy `data/rai_vars.csv` into this repo.
+## August 2026 submission
 
-## Deriving and Testing Expectations of Russian Influence Behavior
-## AI-assisted Qualitative Case Studies
+Use this pair when comparing the revision to the submitted paper. These files preserve the submitted versions.
 
-- Analysis in `code/validation/changepoint_gpt/`
-- `gpt_summary.csv` is output from `full_paper.qmd`. The file identifies changepoint months, for which articles are extracted from the DB and fed to GPT for summarization.
-- `event_prompts.csv` contains the prompts used to solicit GPT summaries.
-- `event_summaries_gpt_summary.csv` contains the results, as well as hand-coding (by Jeremy)
+[Submitted manuscript](Submissions/4.%20JPR/full_paper_short_submission_jpr.pdf) · [Submitted supplement](Submissions/4.%20JPR/appendix_short.pdf)
 
-## Increased Russian Activity
+## Replication materials
 
-- `writing/output/dfpr.csv` includes change in Russian influence; used in the push/pull analysis
-- The `code/push_factors.R` script contains the code to conduct the push-pull factors analysis. Currently, this relies on a local file (`AgreementScoresAll_Sep2023.csv`) stored outside of the repo. This file is too large to store in the repo, but can be retrieved from [this dataverse](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/LEJUQZ).
-
-## Appendix
-
-- The `writing/keywords` subfolder contains spreadsheets for keywords designed to isolate foreign influence attributed to Russian and China, respectively.
-
-
-
-
-
-
-
-
-
-
-
-
-
+- [Country and actor assignment](Submissions/4.%20JPR/R%26R/allocation/Methods%20and%20evidence.md) explains how location and actor filters overlap. The outlet-only sensitivity check uses a later reconstruction of domestic sources.
+- [Category classifier](Submissions/4.%20JPR/R%26R/classifier/Classifier%20methods%20and%20evidence.md) documents the internal evaluation and the language comparisons.
+- [Historical qualitative checks](code/validation/changepoint_gpt/) include the original prompts, summaries and human signal codes. The qualitative exercise and the current change-point analysis use different sets of cases.
+- [Country regressions](Submissions/4.%20JPR/R%26R/regression/README.md) reproduce submitted Table 2 (now Table 3) and examine the effect of omitting one country at a time.
+- [Trade and alignment inputs](code/push_factors/) include earlier scripts. Some require the external [UN voting data](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/LEJUQZ).

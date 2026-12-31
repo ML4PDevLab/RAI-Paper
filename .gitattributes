@@ -1,6 +1,7 @@
-*.png filter=lfs diff=lfs merge=lfs -text
-*.jpg filter=lfs diff=lfs merge=lfs -text
-*.jpeg filter=lfs diff=lfs merge=lfs -text
-*.pdf filter=lfs diff=lfs merge=lfs -text
+# Keep browser-readable papers and figures directly in Git.
+*.pdf -filter -text -diff -merge
+*.png -filter -text -diff -merge
+*.jpg -filter -text -diff -merge
+*.jpeg -filter -text -diff -merge
 *.zip filter=lfs diff=lfs merge=lfs -text
 *.pptx filter=lfs diff=lfs merge=lfs -text
